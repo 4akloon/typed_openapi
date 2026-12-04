@@ -1452,7 +1452,10 @@ like `test/helpers/pets_api.dart` (illustrative, not a contract);
   connection is a failed attempt). `SseReconnector` (R12.5):
   `SseReconnecting(attempt, delay, cause)` before each attempt,
   `SseReconnected(attempt)` once one opens (before its items; none for the
-  first connection), `Last-Event-ID`, the server's `retry` (also above the cap) or 1 s
+  first connection), `SseWake` (`SseOptions.wake`, listened to while the
+  reconnecting stream is open: a wake ends the wait and resets the plan,
+  and drops a connection whose `ConnectionSignals.silence` is long enough,
+  which reconnects at once as attempt 1, uncounted), `Last-Event-ID`, the server's `retry` (also above the cap) or 1 s
   doubling to 30 s, 5 attempts in a row without a message (a message resets
   the count: a stream of ignored heartbeats is not given up), all in
   `SseOptions` with an injectable `wait` (the default is a

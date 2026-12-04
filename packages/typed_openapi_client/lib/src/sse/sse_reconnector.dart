@@ -1,7 +1,7 @@
 import 'dart:async';
 
+import '../client/connection_signals.dart';
 import '../result/result.dart';
-import '../transport/cancel_signal.dart';
 import '../transport/transport_exception.dart';
 import 'cancellable_wait.dart';
 import 'reconnection_plan.dart';
@@ -21,20 +21,17 @@ typedef SseResume = ({String lastEventId, Duration? retry});
 /// next attempt, and a `Retry-After` of its response lengthens the wait.
 /// The stream ends with [SseDisconnected] when [SseSettings.maxAttempts]
 /// attempts in a row bring no message (never, when it is null), when the
-/// request is cancelled (the listener cancels, or [cancel] is cancelled,
-/// also during a wait), when an attempt fails in a way that
+/// request is cancelled (the listener cancels, or the call's signal in
+/// [signals] is cancelled, also during a wait), when an attempt fails in a way that
 /// [SseSettings.shouldRetry] refuses (the `Failure` is the cause), or with
-/// 204 No Content, which tells a client to stop reconnecting.
+/// 204 No Content, which tells a client to stop reconnecting. While open it
+/// listens to `SseSettings.wake`: a wake cuts a wait short and resets the
+/// count, and may drop a silent connection, which then reconnects at once
+/// without counting as a failure.
 final class SseReconnector<T>
     extends StreamTransformerBase<SseItem<T>, SseItem<T>> {
   /// Creates the reconnection of one call.
-  const SseReconnector(
-    this.settings,
-    this.plan,
-    this.reopen, {
-    this.cancel,
-    this.onCancel,
-  });
+  const SseReconnector(this.settings, this.plan, this.reopen, this.signals);
 
   /// The call's settings: the classifier, the clock of the waits.
   final SseSettings settings;
@@ -46,12 +43,10 @@ final class SseReconnector<T>
   final Future<Result<Stream<SseItem<T>>, Object?>> Function(SseResume resume)
   reopen;
 
-  /// The call's cancel signal.
-  final CancelSignal? cancel;
-
-  /// Called when the listener cancels the stream, to abort a request that
-  /// [reopen] has in flight.
-  final void Function()? onCancel;
+  /// The call's connections: its cancel signal, the current connection's
+  /// signal (cancelled with the listener, which aborts a request [reopen]
+  /// has in flight) and its silence.
+  final ConnectionSignals signals;
 
   @override
   Stream<SseItem<T>> bind(Stream<SseItem<T>> stream) =>
@@ -77,26 +72,34 @@ final class _Reconnection<T> {
   // Read once: every wait races the same future, and a signal is asked for
   // it once per call, not once per reconnection.
   Future<void>? _cancelled;
+  void Function()? _unlisten;
+  // Completed by a wake: the wait in progress ends.
+  Completer<void>? _woken;
 
   Stream<SseItem<T>> start(Stream<SseItem<T>> first) {
-    _cancelled = _owner.cancel?.whenCancelled;
+    final outer = _owner.signals.outer;
+    _cancelled = outer?.whenCancelled;
     _cancelled?.then((_) {
       _cancel = TransportException(
         .cancelled,
         'The call was cancelled.',
-        cause: _owner.cancel?.reason,
+        cause: outer?.reason,
         stackTrace: StackTrace.current,
       );
       _sleep.cancel();
     });
     _out = StreamController<SseItem<T>>(
-      onListen: () => _listen(first),
+      onListen: () {
+        _unlisten = _owner.settings.wake?.listen(_onWake);
+        _listen(first);
+      },
       onPause: () => _current?.pause(),
       onResume: () => _current?.resume(),
       onCancel: () {
         _closed = true;
+        _unlisten?.call();
         _sleep.cancel();
-        _owner.onCancel?.call();
+        _owner.signals.cancel();
         return _current?.cancel();
       },
     );
@@ -116,6 +119,7 @@ final class _Reconnection<T> {
   void _fail(Object error, StackTrace stackTrace) {
     if (_closed) return;
     _closed = true;
+    _unlisten?.call();
     _out
       ..addError(error, stackTrace)
       ..close();
@@ -230,10 +234,47 @@ final class _Reconnection<T> {
     }
   }
 
-  Future<void> _wait(Duration delay) {
-    final wait = _sleep.wait(delay);
-    final cancelled = _cancelled;
-    return cancelled == null ? wait : Future.any([wait, cancelled]);
+  Future<void> _wait(Duration delay) async {
+    final woken = _woken = Completer<void>();
+    try {
+      await Future.any([_sleep.wait(delay), woken.future, ?_cancelled]);
+    } finally {
+      _woken = null;
+    }
+  }
+
+  /// A wake: the count starts again, a wait in progress ends, and a
+  /// connection silent for at least [dropIfSilentFor] is dropped.
+  void _onWake(Duration? dropIfSilentFor) {
+    if (_closed) return;
+    _plan.reset();
+    if (_woken case final woken? when !woken.isCompleted) {
+      _sleep.cancel();
+      return woken.complete();
+    }
+    final current = _current;
+    if (current == null || dropIfSilentFor == null) return;
+    if (_owner.signals.silence < dropIfSilentFor) return;
+    _current = null;
+    // Cancelling the items closes the connection; it ends no stream.
+    unawaited(current.cancel());
+    unawaited(_reconnectAfterWake());
+  }
+
+  /// Opens the next connection at once after a wake dropped one: attempt 1,
+  /// not counted by the plan.
+  Future<void> _reconnectAfterWake() async {
+    _out.add(const SseReconnecting(1, Duration.zero));
+    try {
+      final result = await _owner.reopen((
+        lastEventId: _lastEventId,
+        retry: _retry,
+      ));
+      _resume(result, 1);
+    } on Object catch (error, trace) {
+      // As in _reconnect: nobody awaits this.
+      _fail(error, trace);
+    }
   }
 
   /// The last item of the stream: it carries the last event id and retry
@@ -249,6 +290,7 @@ final class _Reconnection<T> {
   void _end(SseDisconnected<T> last) {
     if (_closed) return;
     _closed = true;
+    _unlisten?.call();
     _out
       ..add(last)
       ..close();

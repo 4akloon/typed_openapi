@@ -5,6 +5,7 @@ import 'package:meta/meta.dart';
 import '../result/result.dart';
 import 'sse_cooldown.dart';
 import 'sse_trace.dart';
+import 'sse_wake.dart';
 
 /// How an event stream reconnects after its connection ends (R12.5), and how
 /// its opening is retried: the `sse` field of `CallOptions`.
@@ -43,6 +44,7 @@ final class SseOptions {
     this.retryOpen,
     this.retryWhen,
     this.maxEventLength,
+    this.wake,
   }) : maxAttempts = maxAttempts != null && maxAttempts < 0
            ? null
            : maxAttempts,
@@ -157,6 +159,11 @@ final class SseOptions {
   /// on, so a server that never ends a line cannot fill the memory.
   final int? maxEventLength;
 
+  /// Wakes the stream after the app was in the background or the network
+  /// changed (see [SseWake]); null leaves it unset (none). One wake may be
+  /// a default of the client and serve all its streams.
+  final SseWake? wake;
+
   /// These options as defaults, with the fields [call] sets on top: a field
   /// the call sets wins, one it leaves unset keeps the default. A null
   /// [call] gives these options.
@@ -178,6 +185,7 @@ final class SseOptions {
       retryOpen: call.retryOpen ?? retryOpen,
       retryWhen: call.retryWhen ?? retryWhen,
       maxEventLength: call.maxEventLength ?? maxEventLength,
+      wake: call.wake ?? wake,
     );
   }
 

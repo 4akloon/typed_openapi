@@ -49,6 +49,12 @@
   default: a longer event is an `SseDecodeError` as soon as it passes the
   cap, its rest is dropped up to the next empty line, and the stream goes
   on, so a line that never ends no longer grows the buffer.
+- `SseWake` in `SseOptions.wake` (one may serve every stream of a client):
+  `wakeUp({dropIfSilentFor})` cuts a backoff wait short, starts the count of
+  failed attempts again and drops a connection that heard nothing for that
+  long; `reconnectNow()` drops the connection and reconnects at once with
+  `Last-Event-ID`. Neither counts as a failure; a stream listens only while
+  it is open.
 
 ### Changed
 - A JSON request body is written as UTF-8 bytes directly

@@ -92,7 +92,7 @@ final class DartNames {
     'SseItemDecoder', 'SseMessage', 'SseOptions', 'SseReconnected',
     'SseReconnecting',
     'SseReconnection', 'SseReconnector', 'SseResume', 'SseRetry', 'SseTrace',
-    'SseTraceKind',
+    'SseTraceKind', 'SseWake',
     'Success', 'TransportError', 'TransportException',
     'TransportExceptionKind', 'TransportRequest', 'TransportResponse',
     'UndocumentedStatus',

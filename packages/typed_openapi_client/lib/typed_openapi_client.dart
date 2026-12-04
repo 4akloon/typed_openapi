@@ -63,6 +63,7 @@ export 'src/sse/sse_message.dart' show SseMessage;
 export 'src/sse/sse_options.dart' show SseOptions, SseReconnection;
 export 'src/sse/sse_retry.dart' show SseRetry;
 export 'src/sse/sse_trace.dart' show SseTrace, SseTraceKind;
+export 'src/sse/sse_wake.dart' show SseWake;
 export 'src/transport/cancel_signal.dart' show CancelSignal;
 export 'src/transport/client_transport.dart' show ClientTransport;
 export 'src/transport/transport_exception.dart'

@@ -5,6 +5,7 @@ import 'sse_cooldown.dart';
 import 'sse_options.dart';
 import 'sse_retry.dart';
 import 'sse_trace.dart';
+import 'sse_wake.dart';
 
 /// The [SseOptions] of one call with the built-in defaults applied: nothing
 /// is unset any more. Built once per call from the merged options.
@@ -24,6 +25,7 @@ final class SseSettings {
     required this.retryOpen,
     required this.retryWhen,
     required this.maxEventLength,
+    required this.wake,
   });
 
   /// Applies the built-in defaults to [options] (null is all unset).
@@ -48,6 +50,7 @@ final class SseSettings {
       retryOpen: options?.retryOpen,
       retryWhen: options?.retryWhen,
       maxEventLength: options?.maxEventLength ?? defaultMaxEventLength,
+      wake: options?.wake,
     );
   }
 
@@ -59,6 +62,9 @@ final class SseSettings {
 
   /// The most characters one event may hold.
   final int maxEventLength;
+
+  /// The wake the stream listens to while it is open, or null.
+  final SseWake? wake;
 
   /// Whether the stream reconnects; null keeps the operation's setting.
   final bool? reconnect;

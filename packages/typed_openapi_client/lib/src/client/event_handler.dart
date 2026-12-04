@@ -100,9 +100,13 @@ final class EventHandler<T, E> implements AttemptHandler {
       ).bind(response.body),
       null => response.body,
     };
+    final heard = watched.map((chunk) {
+      _event.signals.heard();
+      return chunk;
+    });
     final body = ProgressCounter(
       _event.call?.onReceiveProgress,
-    ).count(watched, ResponseReader.totalOf(response));
+    ).count(heard, ResponseReader.totalOf(response));
     final tracer = _event.tracer;
     return SseItemDecoder<T>(
       _event.decodeEvent,
