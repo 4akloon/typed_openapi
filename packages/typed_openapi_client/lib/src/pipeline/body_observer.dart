@@ -10,9 +10,10 @@ import 'call_outcome.dart';
 ///
 /// Every method is synchronous, so an observer cannot hold the socket
 /// back; a chunk is an unmodifiable view of the bytes sent or received,
-/// not a copy. Past the tap's limit the observer gets [truncated] and no
-/// more bytes. An `Exception` thrown by a method detaches the observer for
-/// the call and goes to the zone.
+/// not a copy. The tap's limit holds for each body: past it the observer
+/// gets [truncated] and no more bytes of that body. What a method throws
+/// goes to the zone, never into the call; an `Exception` also detaches the
+/// observer for the rest of the attempt.
 abstract interface class BodyObserver {
   /// A chunk of the request body, before the transport sends it.
   void requestChunk(Uint8List chunk);
@@ -26,7 +27,8 @@ abstract interface class BodyObserver {
   /// An event of an event stream, in place of its bytes.
   void event(SseMessage message);
 
-  /// The tap's limit was reached; no more bytes come.
+  /// The tap's limit was reached for the body being read; no more bytes of
+  /// it come.
   void truncated();
 
   /// The attempt ended with [outcome].

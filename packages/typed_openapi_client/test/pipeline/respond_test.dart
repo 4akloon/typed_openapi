@@ -4,6 +4,7 @@ import 'package:test/test.dart';
 import 'package:typed_openapi_client/typed_openapi_client.dart';
 
 import '../helpers/fake_transport.dart';
+import '../helpers/recording_observer.dart';
 
 const _info = OperationInfo(
   operationId: 'getPet',
@@ -47,7 +48,29 @@ void main() {
 
   test(
     'respond shows the response to the taps but sends no request chunk',
-    () {},
-    skip: 'Task 7',
+    () async {
+      final observer = RecordingObserver();
+      await ClientPipeline(
+        transport: FakeTransport.json(200, null),
+        interceptors: [_Tapping(observer), const _NotFound()],
+      ).send<Never, Object?>(
+        const OperationRequest(_info),
+        (r) => r.error(r.json),
+      );
+      expect(observer.log, ['head 404', 'response 12', 'done']);
+    },
   );
+}
+
+/// An interceptor that taps every attempt with one observer.
+final class _Tapping implements Interceptor {
+  const _Tapping(this._observer);
+
+  final BodyObserver _observer;
+
+  @override
+  Future<CallOutcome> intercept(Exchange x, Next next) {
+    x.tap((_) => _observer);
+    return next(x.request);
+  }
 }

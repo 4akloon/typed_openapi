@@ -79,11 +79,13 @@ final class RequestBuilder {
 
   /// The [TransportRequest] of [request] whose body is [body]: the body's
   /// `Content-Type` replaces any the headers have, `Content-Length` goes
-  /// last, and [onSendProgress] counts the bytes as they are sent.
+  /// last, [onSendProgress] counts the bytes as they are sent and
+  /// [observe] wraps the counted stream (the taps of an attempt).
   TransportRequest transportRequest(
     CallRequest request,
     EncodedBody? body, {
     void Function(int count, int total)? onSendProgress,
+    Stream<List<int>> Function(Stream<List<int>> body)? observe,
   }) {
     final headers = _HeaderList();
     for (final MapEntry(:key, :value) in request.headers.entries) {
@@ -101,9 +103,10 @@ final class RequestBuilder {
       operation: request.operation,
       headers: headers.values,
       body: switch (body) {
-        final body? => ProgressCounter(
-          onSendProgress,
-        ).count(body.read(), body.length),
+        final body? => _observed(
+          ProgressCounter(onSendProgress).count(body.read(), body.length),
+          observe,
+        ),
         null => null,
       },
       cancel: request.cancel,
@@ -111,6 +114,11 @@ final class RequestBuilder {
       isEventStream: request.isEventStream,
     );
   }
+
+  static Stream<List<int>> _observed(
+    Stream<List<int>> body,
+    Stream<List<int>> Function(Stream<List<int>> body)? observe,
+  ) => observe == null ? body : observe(body);
 
   /// The headers of [request]: `Accept`, the operation's, the defaults'
   /// that these leave unset, the call's, the stream's `Last-Event-ID`.
