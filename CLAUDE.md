@@ -1463,7 +1463,8 @@ differ.
 `ResponseType.stream`, so a `Transformer` or `responseDecoder` is not used
 and the client reads the bytes. An error status goes through the Dio's
 `onError` interceptors and comes back as a response (any `badResponse`
-`DioException` that carries a response, whatever an interceptor made its
+`DioException` that carries a response, and one of any type that still
+carries the adapter's `ResponseBody`, whatever an interceptor made its
 data: `DioResponses` turns a map, list, string, bytes or `null` back into a
 body). `DioFailures` maps a
 `DioException` to a `TransportException` (timeouts `timeout`,

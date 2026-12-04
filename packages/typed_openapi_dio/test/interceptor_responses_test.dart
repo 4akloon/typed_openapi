@@ -174,5 +174,30 @@ void main() {
         );
       },
     );
+
+    test(
+      'a new DioException of any type that keeps the adapter response is a '
+      'response',
+      () async {
+        final dio = Dio(BaseOptions(baseUrl: 'https://api.test'))
+          ..httpClientAdapter = FakeAdapter.json(404, {'code': 'x'})
+          ..interceptors.add(
+            InterceptorsWrapper(
+              onError: (e, handler) => handler.next(
+                DioException(
+                  requestOptions: e.requestOptions,
+                  response: e.response,
+                  error: 'refresh failed',
+                ),
+              ),
+            ),
+          );
+        final result = await ClientSender(DioTransport(dio)).send(
+          const OperationRequest(info),
+          (r) => r.error<Object?, Object?>(r.json),
+        );
+        expect((result as HttpError<Object?, Object?>).body, {'code': 'x'});
+      },
+    );
   });
 }

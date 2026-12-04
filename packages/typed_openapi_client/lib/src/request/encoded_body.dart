@@ -27,7 +27,9 @@ final class EncodedBody {
   /// them, so send progress moves in steps.
   static const int chunkSize = 1024;
 
-  /// The body as it is sent; a body read from a stream can be read once.
+  /// The body as it is sent. Bytes and a multipart body without a stream
+  /// part can be read again; a body that reads a caller's stream (a
+  /// streamed file, a multipart body with a stream part) can be read once.
   Stream<List<int>> read() => switch ((_stream, _bytes)) {
     (final stream?, _) => stream,
     (_, final bytes?) => Stream.fromIterable([

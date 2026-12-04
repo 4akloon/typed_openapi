@@ -4,8 +4,10 @@
 - An error response reaches the client as a response whatever a Dio `onError`
   interceptor made its data: a parsed map, a string or `null` (it was a
   `TransportError` unless the data was still the adapter's stream). Any
-  `DioException` of type `badResponse` that carries a response counts; other
-  types stay transport failures.
+  `DioException` of type `badResponse` that carries a response counts, as
+  does one of any type that still carries the adapter's body (an interceptor
+  that wraps the error in a new `DioException`); other failures stay
+  transport failures.
 
 ## 0.3.1
 
