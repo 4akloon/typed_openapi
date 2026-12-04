@@ -119,6 +119,7 @@ final class EventHandler<T, E> implements AttemptHandler {
       onComment: tracer?.heartbeat,
       lastEventId: _resume.lastEventId,
       retry: _resume.retry,
+      maxEventLength: _event.settings.maxEventLength,
     ).bind(body);
   }
 

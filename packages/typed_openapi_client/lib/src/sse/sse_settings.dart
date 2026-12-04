@@ -23,6 +23,7 @@ final class SseSettings {
     required this.wait,
     required this.retryOpen,
     required this.retryWhen,
+    required this.maxEventLength,
   });
 
   /// Applies the built-in defaults to [options] (null is all unset).
@@ -46,11 +47,18 @@ final class SseSettings {
       wait: options?.wait,
       retryOpen: options?.retryOpen,
       retryWhen: options?.retryWhen,
+      maxEventLength: options?.maxEventLength ?? defaultMaxEventLength,
     );
   }
 
   /// The attempts in a row that may fail when `maxAttempts` is omitted.
   static const int defaultMaxAttempts = 5;
+
+  /// The most characters of one event when `maxEventLength` is unset.
+  static const int defaultMaxEventLength = 1048576;
+
+  /// The most characters one event may hold.
+  final int maxEventLength;
 
   /// Whether the stream reconnects; null keeps the operation's setting.
   final bool? reconnect;

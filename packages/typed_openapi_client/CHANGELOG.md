@@ -42,6 +42,10 @@
   call, and only the `Result` comes back (on the web, where there are no
   isolates, it is parsed inline). An `Error` a decoder throws there reaches
   the caller as a `DecodeWorkerError`.
+- `SseOptions.maxEventLength` caps one event at 1048576 characters by
+  default: a longer event is an `SseDecodeError` as soon as it passes the
+  cap, its rest is dropped up to the next empty line, and the stream goes
+  on, so a line that never ends no longer grows the buffer.
 
 ### Changed
 - A JSON request body is written as UTF-8 bytes directly

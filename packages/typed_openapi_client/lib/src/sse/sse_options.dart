@@ -42,6 +42,7 @@ final class SseOptions {
     this.wait,
     this.retryOpen,
     this.retryWhen,
+    this.maxEventLength,
   }) : maxAttempts = maxAttempts != null && maxAttempts < 0
            ? null
            : maxAttempts,
@@ -149,6 +150,13 @@ final class SseOptions {
   /// final (no retry).
   final bool Function(Failure<Object?, Object?> failure)? retryWhen;
 
+  /// The most characters (UTF-16 code units) one event may hold, its
+  /// `data` and the line being read; null leaves it unset (1048576, 1 MiB).
+  /// A longer event is an `SseDecodeError` as soon as it passes the cap,
+  /// its rest is dropped up to the next empty line, and the stream goes
+  /// on, so a server that never ends a line cannot fill the memory.
+  final int? maxEventLength;
+
   /// These options as defaults, with the fields [call] sets on top: a field
   /// the call sets wins, one it leaves unset keeps the default. A null
   /// [call] gives these options.
@@ -169,6 +177,7 @@ final class SseOptions {
       wait: call.wait ?? wait,
       retryOpen: call.retryOpen ?? retryOpen,
       retryWhen: call.retryWhen ?? retryWhen,
+      maxEventLength: call.maxEventLength ?? maxEventLength,
     );
   }
 
