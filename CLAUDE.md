@@ -935,8 +935,25 @@ Engine folders under `packages/typed_openapi_core/lib/src/`, generator folders
   `SnapshotIdentities`: a schema is its file relative to the spec's
   directory and pointer, with `@input`/`@patch`; a group `group:<key>`; an
   operation its `operationId` when unique, else `METHOD /path`, with
-  `#stream` for the events method). `SnapshotJson` writes and reads the
-  lock text (sorted keys, a member per line, `version` 1); `ApiLock`
+  `#stream` for the events method; `SnapshotDocs` folds the documentation
+  of a type's members into one `doc` hash of the type, and a type whose
+  members have none keeps its own). `SnapshotText` writes the lock text in
+  format 2 and reads formats 1 and 2: `LockWriter` writes the first line
+  `typed_openapi lock 2`, a `client <name>` line, a line per type
+  (`<kind> <id> <name> [open] [values=<hash>] [facts]`) and per member
+  (two spaces: `<id> [name=] [is=] [owner=] [<type>] [required] [facts]`),
+  the members a method owns nested under it (four spaces, the local id),
+  and the values of enums in `values <hash>` tables that equal enums share
+  (`ValueTables`, the first 12 hex digits of the SHA-256 of the table's
+  lines); `SnapshotDefaults` leaves out what can be derived (the member
+  kind a type implies, `required=false`, a field's `json` and a
+  parameter's `wire` equal to the local id, an enum's `known`/`unknown`
+  equal to `<name>Known`/`<name>Unknown`) and `LockReader` puts it back,
+  with a `FormatException` that names the line; `LockTokens` writes a token
+  bare, or as a JSON string when it holds white space, `"`, `=`, a control,
+  a bidirectional mark or a surrogate. A text that starts with `{` is
+  format 1, the JSON 0.3.x wrote, read by `LockFormat1` and folded by
+  `SnapshotDocs`; `generate` rewrites it as format 2. `ApiLock`
   reads and writes `typed_openapi.lock` next to the config (`pathFor`,
   TOA835; `SnapshotBuilder.rootOf` makes the spec's directory absolute); `SnapshotNameLock` turns a snapshot into the `NameLock` the IR
   builder keeps (models, enums, unions, methods), `ApiLockNames` reads it
@@ -1028,7 +1045,7 @@ Engine folders under `packages/typed_openapi_core/lib/src/`, generator folders
   `NameLock` (M12: what `IrBuilder(names:)` takes). M12b adds what the
   generator needs and nothing else (decided per symbol, found with
   `dart analyze`, which fails on a `src` import across packages): `ApiLock`,
-  `ApiSnapshot`, `SnapshotBuilder`, `SnapshotJson`, `ApiDiff`, `ApiChange`,
+  `ApiSnapshot`, `SnapshotBuilder`, `SnapshotText`, `ApiDiff`, `ApiChange`,
   `ChangeCategory`, `ChangeCounts`, `TextDiffReport`, `JsonDiffReport`,
   `MarkdownDiffReport`, `DartNames`, `NameScope`, `MediaTypeName`,
   `PathTemplate`, `JsonKind` (16) and `RealPaths`. M13 adds `SpecLinter`,

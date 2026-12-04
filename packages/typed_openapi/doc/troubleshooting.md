@@ -147,6 +147,16 @@ Generated names in lib/own: 5 files, 5 written, 0 deleted.
 
 `--force` never touches locks. See [Generated output](generate_output.md#locks).
 
+### `TOA835`: the API lock cannot be used
+
+```text
+error TOA835 api-lock-unusable: typed_openapi.lock is not an API lock of version 1: not JSON: Unexpected character. Fix or delete the file and run generate again.
+  --> typed_openapi.lock
+Skipped every client: typed_openapi.lock cannot be used.
+```
+
+**Cause:** this text comes from a generator before 0.4.0 that meets a lock written by 0.4.0 or later (format 2, which starts with `typed_openapi lock 2`). A lock with merge-conflict markers, or one edited by hand, is TOA835 too; from 0.4.0 the message names the line of the first problem. **Fix:** upgrade typed_openapi to the version that wrote the lock, in `pubspec.yaml` and in CI, rather than deleting the file: a deleted lock loses the names it keeps. For a conflict, resolve the markers, or take either side and run `generate`, which writes the lock of the current API. See [The API lock](cli.md#the-api-lock).
+
 ### The generated code does not compile
 
 Run `dart analyze` first: it names the file and line. If the error is in `lib/.../models/*.dart` or `api/*.dart`, it is a generator bug (the project analyses its own fixtures with `--fatal-infos`). Common non-bugs:

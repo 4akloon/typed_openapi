@@ -46,6 +46,14 @@ void main() {
     expect(trace.facts['in'], 'header');
   });
 
+  test('no member of any fixture type keeps a doc fact', () {
+    final withDocs = petstore.types.values.where(
+      (type) => type.members.values.any((m) => m.facts.containsKey('doc')),
+    );
+    expect(withDocs, isEmpty);
+    expect(petstore.types.values.any((t) => t.facts['doc'] != null), isTrue);
+  });
+
   test('a status type is keyed by its method and has a case per status', () {
     final success = petstore.types['createPet#success']!;
     expect(success.kind, TypeKind.statusType);

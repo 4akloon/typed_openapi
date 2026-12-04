@@ -166,6 +166,7 @@ Paths are not part of it, so a checkout in another directory gives the same hash
 | --- | --- |
 | The output directory, with `.typed_openapi.json` | Yes. The diff of a spec change then shows exactly what the client change is, and CI can [check that it is up to date](ci.md#checking-that-generated-code-is-up-to-date). |
 | `typed_openapi.yaml`, the overrides and the baseline files | Yes. |
+| `typed_openapi.lock`, next to the config | Yes. It records the API and the names of every client ([The API lock](cli.md#the-api-lock)), also when the output is git-ignored. |
 | `.<output>.typed_openapi.lock` | No. It exists only while a run goes. |
 | `.<output>.typed_openapi-*` | No. They exist only after a killed run. |
 

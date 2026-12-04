@@ -102,7 +102,7 @@ repos:
 
 ## CI with generate --locked
 
-`generate --locked` writes nothing to the lock. It compares each client with its section of `typed_openapi.lock` and refuses a client whose API differs (`TOA834`, an error, exit `1`). In CI that catches a pull request that changed a spec and did not commit the regenerated lock and code. It compares the API only, not the files: whether the committed generated code is what the spec produces is a separate check, `generate` followed by `git status`, shown in [CI](ci.md#checking-that-generated-code-is-up-to-date).
+`generate --locked` writes nothing to the lock. It compares each client with its section of `typed_openapi.lock` and refuses a client whose API differs (`TOA834`, an error, exit `1`). In CI that catches a pull request that changed a spec and did not commit the regenerated lock and code. A lock that a generator before 0.4.0 wrote (format 1) passes as it is; the next `generate` rewrites it as format 2, so pin one typed_openapi version for the team and CI. It compares the API only, not the files: whether the committed generated code is what the spec produces is a separate check, `generate` followed by `git status`, shown in [CI](ci.md#checking-that-generated-code-is-up-to-date).
 
 ```yaml
 name: typed_openapi

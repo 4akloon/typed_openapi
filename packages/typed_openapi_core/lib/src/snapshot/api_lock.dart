@@ -5,7 +5,7 @@ import 'package:path/path.dart' as p;
 import '../diagnostics/diagnostic_bag.dart';
 import '../diagnostics/display_paths.dart';
 import 'api_snapshot.dart';
-import 'snapshot_json.dart';
+import 'snapshot_text.dart';
 
 /// Reads and writes `typed_openapi.lock`, the API snapshot of every client
 /// next to the config (M12, decision 6). A problem with the file is
@@ -21,7 +21,7 @@ final class ApiLock {
   /// The name of the lock file.
   static const fileName = 'typed_openapi.lock';
 
-  static const _json = SnapshotJson();
+  static const _text = SnapshotText();
 
   /// The path of the lock of the config at [configPath].
   static String pathFor(String configPath) =>
@@ -33,11 +33,11 @@ final class ApiLock {
     final file = File(path);
     if (!file.existsSync()) return const {};
     try {
-      return _json.decode(file.readAsStringSync());
+      return _text.decode(file.readAsStringSync());
     } on FileSystemException catch (e) {
       _report(path, 'cannot be read: ${e.message}');
     } on FormatException catch (e) {
-      _report(path, 'is not an API lock of version 1: ${e.message}');
+      _report(path, 'is not an API lock: ${e.message}');
     }
     return null;
   }
@@ -46,7 +46,7 @@ final class ApiLock {
   /// directory, so an interrupted write never leaves a broken lock, unless
   /// the file holds that text already.
   void write(String path, Map<String, ApiSnapshot> clients) {
-    final text = _json.encode(clients);
+    final text = _text.encode(clients);
     final target = File(path);
     final temp = File('$path.tmp');
     try {

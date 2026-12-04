@@ -127,6 +127,20 @@ The second run writes nothing, because the output is the same. Ownership, locks 
 
 A run of some clients keeps the sections of the others, and drops the section of a client the config no longer declares. `generate --locked` changes no lock: a client whose API differs from its section, or has none, is TOA834, an error, and so is a section of a client the config no longer declares; the client is not written, and the exit code is `1`. A lock that cannot be read, such as one with merge-conflict markers, is TOA835 and the run writes no client: resolve the conflict, or delete the file to start from the current API. This file is not the lock of an output directory (`.<output>.typed_openapi.lock`), which only keeps two runs apart. Nor is it the manifest `.typed_openapi.json` inside an output, which lists the files `generate` wrote so that it replaces only those: the manifest is rewritten with the output and goes when the output is deleted, while `typed_openapi.lock` records what the code declares and stays. The inputs hash of the manifest covers what generation reads (the IR), and the IR already carries the names the lock decides. Two cautions: `generate` runs in parallel on one lock can lose a section (the next `--locked` then reports no snapshot for that client), so run them one after another; and a lock that is a symbolic link is replaced by a regular file when it is written. Renaming a client in the config loses its names: the new name has no section, so its first run is a first snapshot (and names from scratch), and the old section is dropped.
 
+The file is a line format (format 2, since 0.4.0) that a reviewer reads in a diff: a line per type, a line per member indented by two spaces, the arguments and the body of a method nested under it, and the values of enums in `values` tables at the end of each client, which enums with the same values share. What can be derived is left out: a member's kind when the type implies it, a field's JSON key when it equals the field's name, `required` when it is false. A text with spaces or quotes is written as a JSON string. A part of the lock of the fixture `everything.yaml`:
+
+```text
+typed_openapi lock 2
+client everything
+enumeration #/components/schemas/Flag Flag values=bfde848ce9ff kind=boolean
+group group: DefaultApi
+  createPet method=POST path=/pets responses="201 application/json" returns="Result<Pet, Never>"
+    body is=body Pet kind=json media=application/json
+  listPets method=GET path=/pets responses="200 application/json" returns="Result<Everything, Never>"
+```
+
+A lock written before 0.4.0 (format 1, JSON) is still read; the next `generate` rewrites it as format 2 and counts no change, and `generate --locked` passes with either format, because it compares the API, not the text. A generator before 0.4.0 cannot read format 2 (TOA835), so upgrade typed_openapi for the team and CI together.
+
 The lock also keeps names. Without it, a schema added to the spec can take the name of a type that existed: a new component `PetStatus` is named before the inline enum `Pet.status`, which was `PetStatus` and would become `PetStatus2`. With the lock, every command that reads the spec (`check`, `generate`, `diff`, `baseline`) names each model, enum, union and method as the lock has it, and the new one gets the suffix (TOA551). A name the lock keeps that a run without it would not give is reported as TOA570 (info); an override name or a custom type that takes a kept name wins, and the type it belonged to is named anew (TOA569, warning). `generate --fresh-names` names everything from the spec alone and writes those names to the lock; the line of each client counts the renames as `breaking`. Fields, enum values, arguments, group classes and the helper types (status types, event unions, parts classes, variant classes) are not kept yet.
 
 ## diff

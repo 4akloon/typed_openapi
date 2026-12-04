@@ -1,3 +1,11 @@
+## 0.4.0 - Unreleased
+
+### Changed
+- `SnapshotJson` is replaced by `SnapshotText`, which writes
+  `typed_openapi.lock` format 2 and reads formats 1 and 2. `ApiSnapshot`s
+  built by `SnapshotBuilder` keep the documentation of a type and its
+  members as one `doc` fact of the type.
+
 ## 0.3.1
 
 ### Added
