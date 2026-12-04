@@ -1274,7 +1274,9 @@ like `test/helpers/pets_api.dart` (illustrative, not a contract);
 `test/generated_client_test.dart` checks that the API composes, including an
 `implements` fake of a tag class.
 
-- `transport/` - `ClientTransport` (`send(TransportRequest)` completes with
+- `transport/` - `ClientTransport` (`ClientTransport.split(test, onTrue,
+  onFalse)` routes each request to one of two, `SplitTransport`;
+  `send(TransportRequest)` completes with
   a `TransportResponse` of any status once its headers arrived; a request
   that gets no response, or a body that fails while it is read, is a
   `TransportException`), `TransportRequest` (method, `target`: the path with
@@ -1305,7 +1307,10 @@ like `test/helpers/pets_api.dart` (illustrative, not a contract);
 - `result/` - sealed `Result<T, E>`: `Success`, `Failure` (`HttpError`,
   `UndocumentedStatus`, `DecodeError`, `TransportError`, `Cancelled`, the
   last two carrying the `TransportException`); no helper methods, pattern
-  matching only. `E = Never` still needs `case Failure()`.
+  matching only. `E = Never` still needs `case Failure()`. `HttpError`
+  (with `rawBody`), `UndocumentedStatus` and `DecodeError` carry `request`,
+  a `RequestMeta` (`request/`: the `OperationInfo`, method and target)
+  that `RawResponse.request` hands them.
 - `params/` - `PathParameter`, `QueryParameter`, `HeaderParameter`,
   `CookieParameter` (OAS styles, RFC 6570 expansion, RFC 3986
   percent-encoding; a path expansion that is empty, `.` or `..` throws
@@ -1439,7 +1444,10 @@ like `test/helpers/pets_api.dart` (illustrative, not a contract);
   a last event id and retry; it keeps the messages of `SseBlockDecoder`,
   which reports every block, one `SseBlock` per empty line with the
   stream's last id and retry, since WHATWG sets the id there also when
-  the block has no `data`), `SseItemDecoder` (-> `SseEvent` /
+  the block has no `data`; past `maxEventLength` characters, data and the
+  line being read, a block is emitted at once with `isTooLarge` (an
+  `SseDecodeError` item) and the rest dropped up to the next empty line),
+  `SseItemDecoder` (-> `SseEvent` /
   `SseDecodeError` / `SseDisconnected`; data problems are items, an
   `Error` from the user's decoder is the only stream error; the event
   decoder of a generated union throws `SseEventIgnored` for an event the

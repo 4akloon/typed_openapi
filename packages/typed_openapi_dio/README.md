@@ -38,7 +38,9 @@ final api = PetshopClient.withTransport(DioTransport(dio));
 
 - `DioTransport` never changes your `Dio`: its base URL, headers, timeouts,
   interceptors, adapter and `validateStatus` stay yours. Nothing is retried;
-  retries are your interceptors' job.
+  retries are your interceptors' job, in Dio or in the client's
+  `ClientPipeline` (one layer, not both: see
+  [Moving from Dio interceptors](../typed_openapi/doc/interceptors.md#moving-from-dio-interceptors)).
 - Dio reads every response as a stream (`ResponseType.stream`) and the
   client decodes the bytes, so a `Transformer` or `responseDecoder` of your
   `Dio` is not used.
