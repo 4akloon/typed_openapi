@@ -32,7 +32,11 @@ final class LockTokens {
   /// but a committed file must not hold (line separators, bidirectional
   /// controls) written as `\uXXXX`; lone surrogates are escaped by
   /// `jsonEncode`.
-  static String quote(String value) => jsonEncode(value).replaceAllMapped(
+  static String quote(String value) => escapeUnsafe(jsonEncode(value));
+
+  /// [json] with the characters a committed file must not hold (line
+  /// separators, bidirectional controls) written as `\uXXXX`.
+  static String escapeUnsafe(String json) => json.replaceAllMapped(
     _unsafe,
     (m) => '\\u${m[0]!.codeUnitAt(0).toRadixString(16).padLeft(4, '0')}',
   );
