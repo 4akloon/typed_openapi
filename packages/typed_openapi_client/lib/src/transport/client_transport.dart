@@ -1,3 +1,4 @@
+import 'split_transport.dart';
 import 'transport_request.dart';
 import 'transport_response.dart';
 
@@ -11,6 +12,18 @@ import 'transport_response.dart';
 /// proxies, certificates, cookies and authorization. `typed_openapi_dio`
 /// is the transport over a `Dio`.
 abstract interface class ClientTransport {
+  /// A transport that sends a request that passes [test] through [onTrue]
+  /// and any other through [onFalse].
+  ///
+  /// `ClientTransport.split((r) => r.isEventStream, sse, plain)` sends the
+  /// event streams through a transport that streams (on the web, one that
+  /// is not Dio's browser adapter) and the rest through another.
+  static ClientTransport split(
+    bool Function(TransportRequest request) test,
+    ClientTransport onTrue,
+    ClientTransport onFalse,
+  ) => SplitTransport(test, onTrue, onFalse);
+
   /// Sends [request] and completes with the response of any status once its
   /// headers arrived; the body is read from [TransportResponse.body].
   ///

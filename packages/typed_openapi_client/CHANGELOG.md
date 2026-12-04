@@ -21,6 +21,8 @@
 - `JsonBody`, the JSON request body generated code passes: it keeps the
   model and is encoded again on every attempt.
 - `RequestMeta`, the operation, method and target of a request.
+- `ClientTransport.split(test, onTrue, onFalse)` sends each request through
+  one of two transports, such as event streams through one that streams.
 
 ### Changed
 - A JSON request body is written as UTF-8 bytes directly
