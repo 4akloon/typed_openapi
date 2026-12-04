@@ -5,6 +5,7 @@ import '../ir/ir.dart';
 import 'api_snapshot.dart';
 import 'declaration_snapshots.dart';
 import 'operation_snapshots.dart';
+import 'snapshot_docs.dart';
 import 'snapshot_identities.dart';
 
 /// Builds the [ApiSnapshot] of a client from its IR (M12, decision 1): the
@@ -32,8 +33,9 @@ final class SnapshotBuilder {
       for (final group in ir.groups) ...operations.of(group),
       'root': _rootType(ir),
     };
+    const docs = SnapshotDocs();
     return ApiSnapshot({
-      for (final id in types.keys.toList()..sort()) id: types[id]!,
+      for (final id in types.keys.toList()..sort()) id: docs.fold(types[id]!),
     });
   }
 
