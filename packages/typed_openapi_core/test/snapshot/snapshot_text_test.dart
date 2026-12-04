@@ -143,6 +143,13 @@ void main() {
     expect(() => text.encode({'c': snapshot}), throwsStateError);
   });
 
+  test('a lock with CRLF line endings and a BOM reads the same', () {
+    final snapshot = snapshotOfFixture('petstore.yaml');
+    final written = text.encode({'c': snapshot});
+    final windows = '\uFEFF${written.replaceAll('\n', '\r\n')}';
+    expect(dumpSnapshot(text.decode(windows)['c']!), dumpSnapshot(snapshot));
+  });
+
   test('hostile names round-trip and leave no raw control in the text', () {
     for (final name in ['hostile.yaml', 'events_hostile.yaml']) {
       final snapshot = snapshotOfFixture(name);

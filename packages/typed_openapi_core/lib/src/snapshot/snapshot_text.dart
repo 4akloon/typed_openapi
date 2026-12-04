@@ -21,10 +21,15 @@ final class SnapshotText {
   /// The snapshots of [text] by client name.
   ///
   /// A text whose first character that is not white space is `{` is read
-  /// as format 1 ([LockFormat1]). Throws a [FormatException] when [text] is
-  /// not a lock of a known format; for format 2 its message names the line.
-  Map<String, ApiSnapshot> decode(String text) =>
-      text.trimLeft().startsWith('{')
-      ? const LockFormat1().decode(text)
-      : const LockReader().read(text);
+  /// as format 1 ([LockFormat1]). A byte order mark and CRLF line endings,
+  /// which an editor or Git for Windows (`core.autocrlf`) may give the
+  /// committed file, are read as if absent. Throws a [FormatException] when
+  /// [text] is not a lock of a known format; for format 2 its message names
+  /// the line.
+  Map<String, ApiSnapshot> decode(String text) {
+    final body = text.startsWith('\uFEFF') ? text.substring(1) : text;
+    return body.trimLeft().startsWith('{')
+        ? const LockFormat1().decode(body)
+        : const LockReader().read(body.replaceAll('\r\n', '\n'));
+  }
 }
