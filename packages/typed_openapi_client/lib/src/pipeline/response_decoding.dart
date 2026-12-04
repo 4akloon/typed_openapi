@@ -64,12 +64,21 @@ final class ResponseDecoding {
       return _whole(response, await _readAll(body), context, request);
     }
     final head = ResponseHead(response.statusCode, response.headers);
-    final length = ResponseReader.totalOf(response);
+    final length = _isEncoded(response) ? -1 : ResponseReader.totalOf(response);
     if (length >= 0 && length < inlineDecodeLimit) {
       return const JsonChunks().decode(body, head, context.decode, request);
     }
     return offIsolate.decode(_bytes(body), head, context.decode, request);
   }
+
+  /// Whether the body has a content coding: `dart:io` keeps the compressed
+  /// `Content-Length` while it hands out the decoded bytes, so the length
+  /// is no measure of the text to parse.
+  static bool _isEncoded(TransportResponse response) =>
+      response.headers['content-encoding']?.any(
+        (value) => value.trim().toLowerCase() != 'identity',
+      ) ??
+      false;
 
   static Result<T, E> _whole<T, E>(
     TransportResponse response,

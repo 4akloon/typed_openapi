@@ -66,6 +66,31 @@ void main() {
     expect((result as Success<String?, Never>).data, Isolate.current.debugName);
   });
 
+  test('a compressed body is decoded in another isolate whatever its '
+      'Content-Length says', () async {
+    // dart:io keeps the compressed length while it hands out the unzipped
+    // bytes, so the length says nothing about the size to parse.
+    final body = _body(300000);
+    final result = await _send(
+      FakeTransport(
+        (_) => TransportResponse(
+          statusCode: 200,
+          headers: const {
+            'content-type': ['application/json'],
+            'content-encoding': ['gzip'],
+            'content-length': ['1000'],
+          },
+          body: Stream.value(body),
+        ),
+      ),
+      (r) => r.success(_isolateName(r)),
+    );
+    expect(
+      (result as Success<String?, Never>).data,
+      isNot(Isolate.current.debugName),
+    );
+  });
+
   test(
     'a multi-byte character split across chunks decodes in the isolate',
     () async {

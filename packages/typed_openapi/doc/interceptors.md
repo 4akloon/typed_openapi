@@ -132,8 +132,9 @@ Three stream controls live in `SseOptions`:
 
 A JSON success is parsed as its bytes arrive and is never held whole. When
 its `Content-Length` is under `ClientPipeline.inlineDecodeLimit` (232 KiB,
-237568 bytes) it is parsed on the calling isolate; a larger body, or one
-without a `Content-Length`, is parsed and decoded in an isolate spawned for
+237568 bytes) it is parsed on the calling isolate; a larger body, one
+without a `Content-Length`, or a compressed one (`Content-Encoding`: its
+length is the compressed size, not the text to parse) is parsed and decoded in an isolate spawned for
 the call, which gets the chunks as `TransferableTypedData` and returns only
 the `Result`. The limit is where the two cost the main isolate the same in
 our measurements (macOS arm64, AOT). The isolate cuts the longest stall of a
@@ -192,7 +193,9 @@ final class BearerAuth implements Interceptor {
 
 [`refresh_on_401.dart`](../../typed_openapi_client/test/pipeline/recipes/refresh_on_401.dart):
 put it outside `BearerAuth`. Calls that get 401 while a refresh runs share
-it.
+it, and a call that left before a refresh and gets its 401 after it is sent
+again without another refresh (a backend that rotates refresh tokens would
+reject the second one and log the user out).
 
 ```dart
 final class RefreshOn401 implements Interceptor {
@@ -201,12 +204,19 @@ final class RefreshOn401 implements Interceptor {
   final Future<void> Function() refresh;
 
   Future<void>? _refreshing;
+  int _generation = 0;
 
   @override
   Future<CallOutcome> intercept(Exchange x, Next next) async {
+    final sentWith = _generation;
     final outcome = await next(x.request);
     if (outcome.statusCode != 401 || !x.request.isReplayable) return outcome;
-    await (_refreshing ??= refresh().whenComplete(() => _refreshing = null));
+    if (sentWith == _generation) {
+      await (_refreshing ??= refresh().whenComplete(() {
+        _generation++;
+        _refreshing = null;
+      }));
+    }
     return next(x.request);
   }
 }
@@ -239,22 +249,27 @@ Future<CallOutcome> intercept(Exchange x, Next next) async {
 
 [`dedupe.dart`](../../typed_openapi_client/test/pipeline/recipes/dedupe.dart):
 calls that arrive while an identical GET is in flight get its outcome. The
-`whenComplete` callback has a block body: `remove` returns the very future
-`whenComplete` would then wait for.
+shared request runs without a cancel signal: one caller's cancel (a
+disposed widget) returns `Cancelled` to that caller only, and the others
+still get the response. The `whenComplete` callback has a block body:
+`remove` returns the very future `whenComplete` would then wait for.
 
 ```dart
-final class Dedupe implements Interceptor {
-  final Map<String, Future<CallOutcome>> _inFlight = {};
-
-  @override
-  Future<CallOutcome> intercept(Exchange x, Next next) {
-    final request = x.request;
-    if (request.method != 'GET' || request.isEventStream) return next(request);
-    final key = '${request.target} ${request.headers}';
-    return _inFlight[key] ??= next(request).whenComplete(() {
-      _inFlight.remove(key);
-    });
-  }
+@override
+Future<CallOutcome> intercept(Exchange x, Next next) {
+  final request = x.request;
+  if (request.method != 'GET' || request.isEventStream) return next(request);
+  final key = '${request.target} ${request.headers}';
+  final shared = _inFlight[key] ??=
+      next(request.copyWith(clearCancel: true)).whenComplete(() {
+        _inFlight.remove(key);
+      });
+  final cancel = request.cancel;
+  if (cancel == null) return shared;
+  return Future.any([
+    shared,
+    cancel.whenCancelled.then((_) => _cancelled(x)),
+  ]);
 }
 ```
 

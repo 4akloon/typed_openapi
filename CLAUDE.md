@@ -1372,7 +1372,8 @@ like `test/helpers/pets_api.dart` (illustrative, not a contract);
   observer). `ResponseDecoding` reads the body: text, bytes, an error
   status and a body whose headers are not JSON whole (a `DecodeError`
   keeps the text); a JSON success parsed as it arrives (`JsonChunks`),
-  inline below `inlineDecodeLimit` (a `Content-Length` under it) and by
+  inline below `inlineDecodeLimit` (a `Content-Length` under it, and no
+  `Content-Encoding`: `dart:io` keeps the compressed length) and by
   `OffIsolateDecoder` otherwise, so its `DecodeError` has no raw body.
   `OffIsolateDecoder` is a conditional export on `dart.library.io`
   (dart2wasm has `dart:isolate` without `ReceivePort`): native spawns an

@@ -91,6 +91,28 @@ void main() {
     expect(results, everyElement(isA<Success<String, Never>>()));
   });
 
+  test('RefreshOn401 does not refresh again for a 401 of an older token '
+      'that arrives after the refresh', () async {
+    var refreshes = 0;
+    final late = Completer<void>();
+    final transport = GatedTransport((request, index) async {
+      if (index == 1) await late.future;
+      return index < 2 ? _status(401) : _ok();
+    });
+    final interceptors = [
+      RefreshOn401(() async {
+        refreshes++;
+      }),
+    ];
+    final first = _send(transport, interceptors);
+    final second = _send(transport, interceptors);
+    await transport.started(1);
+    expect(await first, isA<Success<String, Never>>());
+    late.complete();
+    expect(await second, isA<Success<String, Never>>());
+    expect(refreshes, 1);
+  });
+
   test('Backoff429 waits Retry-After and sends the call again', () {
     fakeAsync((async) {
       final transport = _answers([
@@ -149,6 +171,29 @@ void main() {
         'pet',
       ],
     );
+  });
+
+  test('Dedupe cancels only the caller whose signal fires', () async {
+    final gate = Completer<void>();
+    final transport = GatedTransport((request, index) async {
+      await gate.future;
+      return _ok('pet');
+    });
+    final interceptors = [Dedupe()];
+    final cancel = CancelSignal();
+    final leader = _send(
+      transport,
+      interceptors,
+      call: CallOptions(cancel: cancel),
+    );
+    final follower = _send(transport, interceptors);
+    await transport.started(0);
+    await Future<void>.delayed(Duration.zero);
+    cancel.cancel('disposed');
+    expect(await leader, isA<Cancelled<String, Never>>());
+    gate.complete();
+    expect(await follower, isA<Success<String, Never>>());
+    expect(transport.requests, hasLength(1));
   });
 
   test('CurlLogger logs a curl line and the bodies', () async {
