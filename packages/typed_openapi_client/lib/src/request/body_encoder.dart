@@ -34,10 +34,14 @@ final class BodyEncoder {
   ///   is JSON text whatever the content type.
   /// - Without one, `null` sends nothing, [Uint8List] is sent as it is and
   ///   any other value as its text in UTF-8.
-  EncodedBody? encode(OperationRequest request) {
-    final contentType = request.contentType;
+  EncodedBody? encode(OperationRequest request) =>
+      encodeBody(request.body, request.contentType);
+
+  /// The encoded [body] of media type [contentType], by the rules of
+  /// [encode].
+  EncodedBody? encodeBody(Object? body, String? contentType) {
     final isJson = contentType != null && MediaTypeText(contentType).isJson;
-    return switch (request.body) {
+    return switch (body) {
       final FormBody form => EncodedBody.bytes(
         utf8.encode(form.encode()),
         contentType: contentType,

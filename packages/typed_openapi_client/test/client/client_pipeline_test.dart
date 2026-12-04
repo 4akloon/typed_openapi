@@ -57,7 +57,9 @@ void main() {
 
   test('a documented success decodes the body', () async {
     final adapter = FakeTransport.json(200, {'id': 7, 'name': 'Rex'});
-    final result = await ClientSender(adapter).send(request, decodePet);
+    final result = await ClientPipeline(
+      transport: adapter,
+    ).send(request, decodePet);
     final success = result as Success<Pet, Problem>;
     expect((success.data.id, success.data.name), (7, 'Rex'));
     expect(success.statusCode, 200);
@@ -70,7 +72,7 @@ void main() {
 
   test('per-call headers win over header parameters', () async {
     final adapter = FakeTransport.json(200, {'id': 7, 'name': 'Rex'});
-    await ClientSender(adapter).send(
+    await ClientPipeline(transport: adapter).send(
       request,
       decodePet,
       call: const CallOptions(headers: {'X-Trace': 'call'}),
@@ -80,14 +82,18 @@ void main() {
 
   test('a documented error status is typed', () async {
     final adapter = FakeTransport.json(404, {'code': 'gone'});
-    final result = await ClientSender(adapter).send(request, decodePet);
+    final result = await ClientPipeline(
+      transport: adapter,
+    ).send(request, decodePet);
     final error = result as HttpError<Pet, Problem>;
     expect((error.statusCode, error.body.code), (404, 'gone'));
   });
 
   test('a documented error body that does not decode', () async {
     final adapter = FakeTransport.json(404, {'message': 'gone'});
-    final result = await ClientSender(adapter).send(request, decodePet);
+    final result = await ClientPipeline(
+      transport: adapter,
+    ).send(request, decodePet);
     final error = result as DecodeError<Pet, Problem>;
     expect(error.statusCode, 404);
     expect(error.rawBody, {'message': 'gone'});
@@ -96,7 +102,9 @@ void main() {
 
   test('an undocumented status keeps the raw body', () async {
     final adapter = FakeTransport.json(418, {'tea': true});
-    final result = await ClientSender(adapter).send(request, decodePet);
+    final result = await ClientPipeline(
+      transport: adapter,
+    ).send(request, decodePet);
     final undocumented = result as UndocumentedStatus<Pet, Problem>;
     expect(undocumented.statusCode, 418);
     expect(undocumented.rawBody, {'tea': true});
@@ -104,7 +112,9 @@ void main() {
 
   test('a body that does not match the schema is a decode error', () async {
     final adapter = FakeTransport.json(200, {'id': 'seven', 'name': 'Rex'});
-    final result = await ClientSender(adapter).send(request, decodePet);
+    final result = await ClientPipeline(
+      transport: adapter,
+    ).send(request, decodePet);
     final error = result as DecodeError<Pet, Problem>;
     expect(error.statusCode, 200);
     expect(error.error.pointer, '/id');
@@ -115,7 +125,9 @@ void main() {
 
   test('malformed JSON is a decode error with its status', () async {
     final broken = FakeTransport.text(200, '{"id": 7,', 'application/json');
-    final result = await ClientSender(broken).send(request, decodePet);
+    final result = await ClientPipeline(
+      transport: broken,
+    ).send(request, decodePet);
     final error = result as DecodeError<Pet, Problem>;
     expect(error.statusCode, 200);
     expect(
@@ -131,7 +143,9 @@ void main() {
       '{"id": 7, "name": "Rex"}',
       'text/plain',
     );
-    final result = await ClientSender(adapter).send(request, decodePet);
+    final result = await ClientPipeline(
+      transport: adapter,
+    ).send(request, decodePet);
     final error = result as DecodeError<Pet, Problem>;
     expect(error.error.message, 'expected an object, got a string');
     expect(error.rawBody, '{"id": 7, "name": "Rex"}');
@@ -145,7 +159,9 @@ void main() {
     ]) {
       final failure = TransportException(kind, 'failed', cause: 'adapter');
       final adapter = FakeTransport((_) => throw failure);
-      final result = await ClientSender(adapter).send(request, decodePet);
+      final result = await ClientPipeline(
+        transport: adapter,
+      ).send(request, decodePet);
       final error = result as TransportError<Pet, Problem>;
       expect(error.exception, same(failure));
     }
@@ -158,7 +174,9 @@ void main() {
         body: Stream.error(const FormatException('broken')),
       ),
     );
-    final result = await ClientSender(adapter).send(request, decodePet);
+    final result = await ClientPipeline(
+      transport: adapter,
+    ).send(request, decodePet);
     final error = result as TransportError<Pet, Problem>;
     expect(error.exception.kind, TransportExceptionKind.other);
     expect(error.exception.cause, isA<FormatException>());
@@ -166,7 +184,7 @@ void main() {
 
   test('header entries with a null value are not sent', () async {
     final adapter = FakeTransport.json(200, {'id': 7, 'name': 'Rex'});
-    await ClientSender(adapter).send(
+    await ClientPipeline(transport: adapter).send(
       request,
       decodePet,
       call: const CallOptions(headers: {'X-A': null, 'X-B': 'b'}),
@@ -180,7 +198,7 @@ void main() {
     'the operation content type wins over one in CallOptions.headers',
     () async {
       final adapter = FakeTransport.json(200, {'id': 7, 'name': 'Rex'});
-      await ClientSender(adapter).send(
+      await ClientPipeline(transport: adapter).send(
         const OperationRequest(
           getPet,
           path: [PathParameter('petId', 7)],
@@ -201,7 +219,7 @@ void main() {
   test('cancellation is its own outcome', () async {
     final adapter = FakeTransport.json(200, {'id': 7, 'name': 'Rex'});
     final token = CancelSignal()..cancel('user left');
-    final result = await ClientSender(adapter).send(
+    final result = await ClientPipeline(transport: adapter).send(
       request,
       decodePet,
       call: CallOptions(cancel: token),
@@ -216,7 +234,7 @@ void main() {
   test('bodies, content types, progress and response kinds', () async {
     final adapter = FakeTransport.text(201, 'created', 'text/plain');
     final sent = <int>[];
-    final result = await ClientSender(adapter).send(
+    final result = await ClientPipeline(transport: adapter).send(
       const OperationRequest(
         OperationInfo(
           operationId: 'addPet',
@@ -250,7 +268,7 @@ void main() {
         },
       ),
     );
-    final download = await ClientSender(bytes).send(
+    final download = await ClientPipeline(transport: bytes).send(
       const OperationRequest(
         getPet,
         path: [PathParameter('petId', 1)],
@@ -263,7 +281,7 @@ void main() {
 
   test('a success without a body has T = void', () async {
     final adapter = FakeTransport((_) => FakeTransport.response('', 204));
-    final result = await ClientSender(adapter).send(
+    final result = await ClientPipeline(transport: adapter).send(
       const OperationRequest(
         OperationInfo(
           operationId: 'deletePet',
@@ -290,7 +308,9 @@ void main() {
       };
       for (final (status, body) in [(200, 'soon'), (404, 'abc')]) {
         final adapter = FakeTransport.json(status, body);
-        final result = await ClientSender(adapter).send(request, decode);
+        final result = await ClientPipeline(
+          transport: adapter,
+        ).send(request, decode);
         final error = result as DecodeError<DateTime, Problem>;
         expect(error.statusCode, status);
         expect(error.rawBody, body);
@@ -299,8 +319,8 @@ void main() {
         expect(error.error.actual, startsWith('a value it rejected: '));
         expect(error.headers, isNotEmpty);
       }
-      final valid = await ClientSender(
-        FakeTransport.json(200, '2024-02-03T04:05:06Z'),
+      final valid = await ClientPipeline(
+        transport: FakeTransport.json(200, '2024-02-03T04:05:06Z'),
       ).send(request, decode);
       expect((valid as Success<DateTime, Problem>).data.year, 2024);
     },
@@ -308,7 +328,7 @@ void main() {
 
   test('an Error of the decoder still reaches the caller', () async {
     final adapter = FakeTransport.json(200, {'id': 7, 'name': 'Rex'});
-    final sender = ClientSender(adapter);
+    final sender = ClientPipeline(transport: adapter);
     await expectLater(
       sender.send<Pet, Problem>(request, (_) => throw StateError('bug')),
       throwsA(isA<StateError>()),

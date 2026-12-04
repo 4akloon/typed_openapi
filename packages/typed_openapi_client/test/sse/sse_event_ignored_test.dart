@@ -42,17 +42,18 @@ void main() {
         _stream('', 204),
       ][next++],
     );
-    final result = await ClientSender(adapter).openEvents<String, Never>(
-      const OperationRequest(
-        OperationInfo(operationId: 'w', method: 'GET', pathTemplate: '/w'),
-        streamStatuses: {200, 204},
-      ),
-      (m) => m.event == 'ping' ? throw const SseEventIgnored() : m.data,
-      (r) => r.undocumented(),
-      call: CallOptions(
-        sse: SseOptions(reconnect: true, wait: (_) async {}),
-      ),
-    );
+    final result = await ClientPipeline(transport: adapter)
+        .openEvents<String, Never>(
+          const OperationRequest(
+            OperationInfo(operationId: 'w', method: 'GET', pathTemplate: '/w'),
+            streamStatuses: {200, 204},
+          ),
+          (m) => m.event == 'ping' ? throw const SseEventIgnored() : m.data,
+          (r) => r.undocumented(),
+          call: CallOptions(
+            sse: SseOptions(reconnect: true, wait: (_) async {}),
+          ),
+        );
     final items = await (result as Success<Stream<SseItem<String>>, Never>).data
         .toList();
     expect(items.whereType<SseEvent<String>>().map((e) => e.data), ['a']);

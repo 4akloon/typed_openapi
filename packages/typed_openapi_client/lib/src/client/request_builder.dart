@@ -1,3 +1,4 @@
+import '../pipeline/call_request.dart';
 import '../request/body_encoder.dart';
 import '../request/encoded_body.dart';
 import '../request/operation_request.dart';
@@ -41,32 +42,81 @@ final class RequestBuilder {
     CancelSignal? cancel,
     String lastEventId = '',
   }) {
-    final body = encoder.encode(request);
-    final headers = _headers(request, call, body, events, lastEventId);
+    final sent = callRequest(
+      request,
+      call,
+      events: events,
+      lastEventId: lastEventId,
+    );
+    return transportRequest(
+      cancel == null ? sent : sent.copyWith(cancel: cancel),
+      encoder.encode(request),
+      onSendProgress: call?.onSendProgress,
+    );
+  }
+
+  /// The [CallRequest] of [request] with [call], before its body is
+  /// encoded: the target, the headers ([build] says which) without the
+  /// body's type and length, and the body as the operation gave it.
+  ///
+  /// Throws [ArgumentError] for a path without a value.
+  CallRequest callRequest(
+    OperationRequest request,
+    CallOptions? call, {
+    bool events = false,
+    String lastEventId = '',
+  }) => CallRequest(
+    operation: request.operation,
+    method: request.operation.method,
+    target: request.resolvePath(),
+    headers: _headers(request, call, events, lastEventId),
+    body: request.body,
+    contentType: request.contentType,
+    isEventStream: events,
+    cancel: call?.cancel,
+    extra: {...?call?.extra},
+  );
+
+  /// The [TransportRequest] of [request] whose body is [body]: the body's
+  /// `Content-Type` replaces any the headers have, `Content-Length` goes
+  /// last, and [onSendProgress] counts the bytes as they are sent.
+  TransportRequest transportRequest(
+    CallRequest request,
+    EncodedBody? body, {
+    void Function(int count, int total)? onSendProgress,
+  }) {
+    final headers = _HeaderList();
+    for (final MapEntry(:key, :value) in request.headers.entries) {
+      headers.add(key, value);
+    }
+    if (body?.contentType case final type?) {
+      headers
+        ..remove('content-type')
+        ..add('content-type', type);
+    }
+    if (body != null) headers.add('content-length', '${body.length}');
     return TransportRequest(
-      method: request.operation.method,
-      target: request.resolvePath(),
+      method: request.method,
+      target: request.target,
       operation: request.operation,
-      headers: headers,
+      headers: headers.values,
       body: switch (body) {
         final body? => ProgressCounter(
-          call?.onSendProgress,
+          onSendProgress,
         ).count(body.read(), body.length),
         null => null,
       },
-      cancel: cancel ?? call?.cancel,
-      extra: {...?call?.extra},
-      isEventStream: events,
+      cancel: request.cancel,
+      extra: request.extra,
+      isEventStream: request.isEventStream,
     );
   }
 
   /// The headers of [request]: `Accept`, the operation's, the defaults'
-  /// that these leave unset, the call's, the stream's `Last-Event-ID`, then
-  /// the body's type and length.
+  /// that these leave unset, the call's, the stream's `Last-Event-ID`.
   Map<String, List<String>> _headers(
     OperationRequest request,
     CallOptions? call,
-    EncodedBody? body,
     bool events,
     String lastEventId,
   ) {
@@ -92,12 +142,6 @@ final class RequestBuilder {
     if (events && _isHeaderValue(lastEventId)) {
       headers.add('Last-Event-ID', lastEventId);
     }
-    if (body?.contentType case final type?) {
-      headers
-        ..remove('content-type')
-        ..add('content-type', type);
-    }
-    if (body != null) headers.add('content-length', '${body.length}');
     return headers.values;
   }
 

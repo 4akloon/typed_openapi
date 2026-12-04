@@ -22,12 +22,13 @@ void main() {
     ClientTransport transport,
     CallOptions defaults, [
     CallOptions? call,
-  ]) => ClientSender(transport, defaults: defaults).openEvents<String, Never>(
-    stream,
-    (m) => m.data,
-    (r) => r.undocumented(),
-    call: call,
-  );
+  ]) => ClientPipeline(transport: transport, defaults: defaults)
+      .openEvents<String, Never>(
+        stream,
+        (m) => m.data,
+        (r) => r.undocumented(),
+        call: call,
+      );
 
   /// Opens the stream and collects its items.
   List<SseItem<String>> collect(
@@ -45,7 +46,10 @@ void main() {
   test('defaults apply when the call passes no options', () async {
     final transport = FakeTransport.text(200, '', 'text/event-stream');
     const defaults = CallOptions(headers: {'X-Env': 'prod'});
-    await ClientSender(transport, defaults: defaults).send(plain, decode);
+    await ClientPipeline(
+      transport: transport,
+      defaults: defaults,
+    ).send(plain, decode);
     final result = await openStream(transport, defaults);
     if (result case Success(:final data)) await data.drain<void>();
     expect(transport.requests, hasLength(2));
@@ -58,8 +62,8 @@ void main() {
     final transport = FakeTransport.text(200, '', 'text/event-stream');
     const defaults = CallOptions(headers: {'X-Env': 'prod'});
     const call = CallOptions(headers: {'x-env': null});
-    await ClientSender(
-      transport,
+    await ClientPipeline(
+      transport: transport,
       defaults: defaults,
     ).send(plain, decode, call: call);
     final result = await openStream(transport, defaults, call);
@@ -209,8 +213,8 @@ void main() {
     test('a default cancel signal cancels a call without its own', () async {
       final signal = CancelSignal()..cancel();
       final transport = FakeTransport.json(200, 'x');
-      final result = await ClientSender(
-        transport,
+      final result = await ClientPipeline(
+        transport: transport,
         defaults: CallOptions(cancel: signal),
       ).send(plain, decode);
       expect(result, isA<Cancelled<String, Never>>());
@@ -220,8 +224,8 @@ void main() {
       final signal = CancelSignal()..cancel();
       final transport = FakeTransport.json(200, 'x');
       final result =
-          await ClientSender(
-            transport,
+          await ClientPipeline(
+            transport: transport,
             defaults: CallOptions(cancel: signal),
           ).send<String, Never>(
             plain,
@@ -258,13 +262,14 @@ void main() {
     });
   });
 
-  test('ClientSender without defaults sends as before', () async {
+  test('ClientPipeline without defaults sends as before', () async {
     final transport = FakeTransport.json(200, 'x');
-    final result = await ClientSender(transport).send<String, Never>(
-      plain,
-      (r) => Success(r.json as String, statusCode: r.statusCode),
-    );
+    final result = await ClientPipeline(transport: transport)
+        .send<String, Never>(
+          plain,
+          (r) => Success(r.json as String, statusCode: r.statusCode),
+        );
     expect(result, isA<Success<String, Never>>());
-    expect(ClientSender(transport).defaults.headers, isEmpty);
+    expect(ClientPipeline(transport: transport).defaults.headers, isEmpty);
   });
 }

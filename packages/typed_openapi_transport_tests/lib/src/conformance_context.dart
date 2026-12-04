@@ -42,20 +42,20 @@ final class ConformanceContext {
   Future<void> stop() => _channel.sink.close();
 
   /// A sender through a new transport for the server.
-  ClientSender get sender =>
-      ClientSender(_create(_baseUrl), boundary: () => boundary);
+  ClientPipeline get sender =>
+      ClientPipeline(transport: _create(_baseUrl), boundary: () => boundary);
 
   /// Whether the suite got a way to make a transport with a timeout.
   bool get hasTimeoutTransport => _createWithTimeout != null;
 
   /// A sender through a transport that gives up after [timeout]; only when
   /// [hasTimeoutTransport].
-  ClientSender senderWithTimeout(Duration timeout) =>
-      ClientSender(_createWithTimeout!(_baseUrl, timeout));
+  ClientPipeline senderWithTimeout(Duration timeout) =>
+      ClientPipeline(transport: _createWithTimeout!(_baseUrl, timeout));
 
   /// A sender through a transport for a port nothing listens on.
-  ClientSender get refusedSender =>
-      ClientSender(_create(_baseUrl.replace(port: _closedPort)));
+  ClientPipeline get refusedSender =>
+      ClientPipeline(transport: _create(_baseUrl.replace(port: _closedPort)));
 
   /// Declares the case [name] as a test, skipped when the transport says
   /// so, or for the [unavailable] reason when the suite lacks what the case

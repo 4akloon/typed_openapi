@@ -20,7 +20,7 @@ void main() {
     final adapter = FakeTransport(
       (_) => FakeTransport.response('', 204),
     );
-    await ClientSender(adapter).send(
+    await ClientPipeline(transport: adapter).send(
       OperationRequest(operation, body: body, contentType: contentType),
       decodeVoid,
     );

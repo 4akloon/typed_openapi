@@ -54,7 +54,7 @@ void main() {
   Future<Result<Stream<SseItem<Delta>>, Problem>> open(
     FakeTransport adapter, {
     CallOptions? call,
-  }) => ClientSender(adapter).openEvents(
+  }) => ClientPipeline(transport: adapter).openEvents(
     chat,
     Delta.fromEvent,
     decodeError,
@@ -255,11 +255,12 @@ void main() {
   test('an Error in decodeEvent is a stream error and closes it', () async {
     final body = StreamController<Uint8List>();
     final adapter = FakeTransport((_) => eventStream(body.stream));
-    final result = await ClientSender(adapter).openEvents<Delta, Problem>(
-      chat,
-      (message) => throw StateError('bug'),
-      decodeError,
-    );
+    final result = await ClientPipeline(transport: adapter)
+        .openEvents<Delta, Problem>(
+          chat,
+          (message) => throw StateError('bug'),
+          decodeError,
+        );
     final items = <SseItem<Delta>>[];
     final errors = <Object>[];
     final done = Completer<void>();
@@ -306,8 +307,8 @@ void main() {
   test('an empty streamStatuses is a bug of the generated code', () async {
     final adapter = FakeTransport((_) => eventStream(const Stream.empty()));
     await expectLater(
-      ClientSender(
-        adapter,
+      ClientPipeline(
+        transport: adapter,
       ).openEvents<Delta, Problem>(
         const OperationRequest(
           OperationInfo(

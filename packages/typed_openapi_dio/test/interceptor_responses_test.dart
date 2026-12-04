@@ -36,7 +36,7 @@ void main() {
           ),
         ),
       );
-    return ClientSender(DioTransport(dio)).send(
+    return ClientPipeline(transport: DioTransport(dio)).send(
       const OperationRequest(info),
       decode ?? (r) => r.success(r.json),
     );
@@ -124,7 +124,7 @@ void main() {
             ),
           ),
         );
-      return ClientSender(DioTransport(dio)).send(
+      return ClientPipeline(transport: DioTransport(dio)).send(
         const OperationRequest(info),
         (r) => switch (r.statusCode) {
           404 => r.error(r.json),
@@ -192,7 +192,7 @@ void main() {
               ),
             ),
           );
-        final result = await ClientSender(DioTransport(dio)).send(
+        final result = await ClientPipeline(transport: DioTransport(dio)).send(
           const OperationRequest(info),
           (r) => r.error<Object?, Object?>(r.json),
         );

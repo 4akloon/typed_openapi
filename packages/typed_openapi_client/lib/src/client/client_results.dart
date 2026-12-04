@@ -7,7 +7,7 @@ import '../result/result.dart';
 import '../transport/cancel_signal.dart';
 import '../transport/transport_exception.dart';
 
-/// Turns what a transport gives `ClientSender` (a response, or a
+/// Turns what a transport gives `ClientPipeline` (a response, or a
 /// [TransportException]) into a [Result].
 final class ClientResults {
   /// Creates the mapping.

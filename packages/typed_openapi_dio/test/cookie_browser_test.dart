@@ -44,7 +44,7 @@ void main() {
   };
 
   test('the browser drops a Cookie header and sends the others', () async {
-    final result = await ClientSender(DioTransport(dio)).send(
+    final result = await ClientPipeline(transport: DioTransport(dio)).send(
       const OperationRequest(
         probe,
         headers: [HeaderParameter('X-Probe', 'sent')],

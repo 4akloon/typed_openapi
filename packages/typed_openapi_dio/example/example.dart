@@ -17,7 +17,7 @@ Future<void> main() async {
   });
 
   final dio = Dio(BaseOptions(baseUrl: 'http://127.0.0.1:${server.port}'));
-  final result = await ClientSender(DioTransport(dio)).send(
+  final result = await ClientPipeline(transport: DioTransport(dio)).send(
     const OperationRequest(
       OperationInfo(
         operationId: 'getPet',

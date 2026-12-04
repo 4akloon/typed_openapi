@@ -6,7 +6,6 @@ library;
 export 'package:meta/meta.dart' show immutable;
 
 export 'src/client/call_options.dart' show CallOptions;
-export 'src/client/client_sender.dart' show ClientSender;
 export 'src/json/json_decode_exception.dart' show JsonDecodeException;
 export 'src/json/json_reader.dart' show JsonReader;
 export 'src/json/json_value.dart' show JsonValue;
@@ -24,6 +23,7 @@ export 'src/params/parameters.dart'
 export 'src/pipeline/body_observer.dart' show BodyObserver, ResponseHead;
 export 'src/pipeline/call_outcome.dart' show CallOutcome;
 export 'src/pipeline/call_request.dart' show CallRequest;
+export 'src/pipeline/client_pipeline.dart' show ClientPipeline;
 export 'src/pipeline/exchange.dart' show Exchange;
 export 'src/pipeline/interceptor.dart' show Interceptor;
 export 'src/pipeline/next.dart' show Next;

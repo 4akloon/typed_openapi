@@ -15,8 +15,8 @@ void main() {
     CallOptions? call,
   }) async {
     final adapter = FakeTransport.json(200, {'ok': true});
-    await ClientSender(
-      adapter,
+    await ClientPipeline(
+      transport: adapter,
     ).send(request, (r) => r.success(r.json), call: call);
     return adapter.requests.single;
   }

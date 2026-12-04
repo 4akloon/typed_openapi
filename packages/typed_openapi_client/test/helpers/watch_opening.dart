@@ -56,7 +56,7 @@ final class WatchOpening {
     Map<String, Object?> headers = const {},
   }) {
     final options = sse ?? const SseOptions();
-    return ClientSender(transport).openEvents<String, String>(
+    return ClientPipeline(transport: transport).openEvents<String, String>(
       request ?? get,
       (m) => m.data,
       (r) => r.undocumented(),

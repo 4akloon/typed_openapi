@@ -25,7 +25,7 @@ import 'response_reader.dart';
 import 'stream_opening.dart';
 import 'traced_result.dart';
 
-/// Opens the event streams of `ClientSender.openEvents`: the first
+/// Opens the event streams of `ClientPipeline.openEvents`: the first
 /// connection, the reconnections, and the error responses that are read to
 /// the end.
 final class EventOpener {
@@ -41,7 +41,7 @@ final class EventOpener {
 
   static const _results = ClientResults();
 
-  /// Opens [request] as `ClientSender.openEvents` describes.
+  /// Opens [request] as `ClientPipeline.openEvents` describes.
   Future<Result<Stream<SseItem<T>>, E>> open<T, E>(
     OperationRequest request,
     T Function(SseMessage message) decodeEvent,

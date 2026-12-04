@@ -22,7 +22,7 @@ void main() {
   /// Sends [parts] as a multipart body and returns the adapter that saw it.
   Future<FakeTransport> sendParts(List<MultipartPart> parts) async {
     final adapter = noContent();
-    await ClientSender(adapter).send(
+    await ClientPipeline(transport: adapter).send(
       OperationRequest(
         upload,
         body: MultipartBody(parts),
@@ -34,7 +34,7 @@ void main() {
   }
 
   Future<Result<void, Never>> send(OperationRequest request) =>
-      ClientSender(noContent()).send(request, decodeVoid);
+      ClientPipeline(transport: noContent()).send(request, decodeVoid);
 
   FileUpload file([String content = 'x', String? contentType]) =>
       FileUpload.bytes(
@@ -163,34 +163,47 @@ void main() {
   });
 
   group('a content type that is not a media type', () {
-    test('of a file part throws FormatException', () {
-      expect(
-        () => sendParts([
+    /// Whether [result] is the transport failure of a [FormatException].
+    void expectFormatFailure(Result<void, Never> result) {
+      final failure = result as TransportError<void, Never>;
+      expect(failure.exception.kind, TransportExceptionKind.other);
+      expect(failure.exception.cause, isA<FormatException>());
+    }
+
+    Future<Result<void, Never>> sendMultipart(List<MultipartPart> parts) =>
+        send(
+          OperationRequest(
+            upload,
+            body: MultipartBody(parts),
+            contentType: 'multipart/form-data',
+          ),
+        );
+
+    test('of a file part is a FormatException failure', () async {
+      expectFormatFailure(
+        await sendMultipart([
           MultipartPart.file('f', file('x', 'text/plain\r\nX-Evil: 1')),
         ]),
-        throwsFormatException,
       );
     });
 
-    test('of a part throws FormatException', () {
-      expect(
-        () => sendParts([
+    test('of a part is a FormatException failure', () async {
+      expectFormatFailure(
+        await sendMultipart([
           const MultipartPart.value('p', 'v', contentType: 'a\r\nb: c'),
         ]),
-        throwsFormatException,
       );
     });
 
-    test('of a binary body throws FormatException', () {
-      expect(
-        () => send(
+    test('of a binary body is a FormatException failure', () async {
+      expectFormatFailure(
+        await send(
           OperationRequest(
             upload,
             body: file('x', 'text/plain\r\nX-Evil: 1'),
             contentType: 'application/octet-stream',
           ),
         ),
-        throwsFormatException,
       );
     });
   });
@@ -210,7 +223,7 @@ void main() {
   group('a form value', () {
     test('that is not ASCII or is reserved is percent-encoded', () async {
       final adapter = noContent();
-      await ClientSender(adapter).send(
+      await ClientPipeline(transport: adapter).send(
         const OperationRequest(
           upload,
           body: FormBody({'q': 'Київ & co+1', 'r': 'a=b'}),

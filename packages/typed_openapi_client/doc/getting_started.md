@@ -1,6 +1,6 @@
 # Getting started
 
-A generated client builds its requests with `ClientSender`, hands them to a
+A generated client builds its requests with `ClientPipeline`, hands them to a
 `ClientTransport` and returns a `Result<T, E>` from every method. This guide
 wires the Dio transport (`typed_openapi_dio`), makes a call,
 reads the result and shows what `CallOptions` can do. The client below is the

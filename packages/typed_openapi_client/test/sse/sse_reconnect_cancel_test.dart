@@ -35,7 +35,7 @@ void main() {
     SseOptions? sse,
     CancelSignal? token,
   }) async {
-    final result = await ClientSender(adapter).openEvents(
+    final result = await ClientPipeline(transport: adapter).openEvents(
       watch,
       (m) => m.data,
       decodeError,

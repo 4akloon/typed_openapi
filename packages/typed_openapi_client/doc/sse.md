@@ -2,7 +2,7 @@
 
 An operation whose success is a `text/event-stream` is generated as a method
 that returns `Future<Result<Stream<SseItem<T>>, E>>` and calls
-`ClientSender.openEvents`. The `Result` tells you whether the stream
+`ClientPipeline.openEvents`. The `Result` tells you whether the stream
 opened; the `Stream` is a sequence of typed items that follows the WHATWG
 event-stream rules, optionally reconnects with `Last-Event-ID`, and always
 ends with one `SseDisconnected`. Problems with the data are items, never
@@ -445,7 +445,7 @@ out is unset and inherits the default; writing `maxAttempts: null` means
 never give up and wins over a default of 5. A call that leaves it out
 inherits an unlimited default too.
 
-A plain request ignores `sse`. `ClientSender(transport, defaults: ...)` takes
+A plain request ignores `sse`. `ClientPipeline(transport: transport, defaults: ...)` takes
 the same value if you build a sender by hand.
 
 ## Retrying the opening

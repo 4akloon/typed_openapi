@@ -18,14 +18,14 @@ void main() {
   /// The headers of the one request [transport] saw.
   Future<TransportRequest> sentBy(
     FakeTransport transport,
-    Future<Object?> Function(ClientSender sender) act,
+    Future<Object?> Function(ClientPipeline sender) act,
     CallOptions defaults,
   ) async {
-    await act(ClientSender(transport, defaults: defaults));
+    await act(ClientPipeline(transport: transport, defaults: defaults));
     return transport.requests.single;
   }
 
-  Future<Object?> events(ClientSender sender, [CallOptions? call]) async {
+  Future<Object?> events(ClientPipeline sender, [CallOptions? call]) async {
     final result = await sender.openEvents<String, Never>(
       stream,
       (m) => m.data,

@@ -46,14 +46,14 @@
 - Кодувальники стилів параметрів OpenAPI (`simple`, `label`, `matrix`,
   `form`, `spaceDelimited`, `pipeDelimited`, `deepObject`, заголовки,
   cookie) з percent-кодуванням за RFC 3986.
-- `ClientSender`: будує запит, надсилає його через `ClientTransport` і
+- `ClientPipeline`: будує запит, надсилає його через `ClientTransport` і
   типізує результат. `CallOptions` несе `CancelSignal`, заголовки, `extra` і колбеки прогресу
   для одного виклику. Заголовки з `CallOptions.headers` мають перевагу над
   заголовками-параметрами операції, але не над її `Content-Type`: тип вмісту
   тіла запиту (наприклад `application/json`) завжди виграє, тож
   `Content-Type`, заданий там, ігнорується, коли операція надсилає тіло.
 - Декодер потоку подій (`text/event-stream`) за WHATWG;
-  `ClientSender.openEvents` повертає `Result`, у `Success` якого лежить
+  `ClientPipeline.openEvents` повертає `Result`, у `Success` якого лежить
   потік із `SseEvent`, `SseDecodeError` (одна погана подія) і наприкінці
   `SseDisconnected`. Проблеми з даними — це елементи потоку, а не помилки
   потоку (єдиний виняток: `Error` з твого декодера подій — це баг програми,

@@ -1,7 +1,7 @@
 # Request bodies
 
 A generated method puts its body into `OperationRequest.body` together with a
-`contentType`, and `ClientSender` encodes it into the bytes every transport
+`contentType`, and `ClientPipeline` encodes it into the bytes every transport
 sends. The body
 is one of: a JSON value (the `toJson()` of a model, or a string, number,
 boolean, list or map), text, a `FormBody`, a `MultipartBody` or a

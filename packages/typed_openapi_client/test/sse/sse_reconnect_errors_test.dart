@@ -41,7 +41,7 @@ void main() {
     FakeTransport adapter, {
     SseOptions options = const SseOptions(reconnect: true),
   }) async {
-    final result = await ClientSender(adapter).openEvents(
+    final result = await ClientPipeline(transport: adapter).openEvents(
       watch,
       (m) => m.data,
       decodeError,

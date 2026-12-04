@@ -45,7 +45,9 @@ void main() {
     Dio dio, {
     OperationRequest operation = request,
     CallOptions? call,
-  }) => ClientSender(DioTransport(dio)).send(operation, decode, call: call);
+  }) => ClientPipeline(
+    transport: DioTransport(dio),
+  ).send(operation, decode, call: call);
 
   test('the request reaches Dio with its path, headers and metadata', () async {
     final adapter = FakeAdapter.json(200, {'id': 7});

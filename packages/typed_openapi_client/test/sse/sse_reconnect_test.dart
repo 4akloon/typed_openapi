@@ -64,7 +64,7 @@ void main() {
       maxDelay: sse?.maxDelay ?? const Duration(seconds: 30),
       wait: (delay) async => waits?.add(delay),
     );
-    final result = await ClientSender(adapter).openEvents(
+    final result = await ClientPipeline(transport: adapter).openEvents(
       watch,
       (m) => m.data,
       decodeError,
@@ -231,7 +231,7 @@ void main() {
     () async {
       final token = CancelSignal();
       final adapter = _adapter([(_) => _stream('data: a\n\n')]);
-      final result = await ClientSender(adapter).openEvents(
+      final result = await ClientPipeline(transport: adapter).openEvents(
         watch,
         (m) => m.data,
         decodeError,
@@ -263,7 +263,7 @@ void main() {
   test('a listener that cancels during the wait stops the attempts', () async {
     final wait = Completer<void>();
     final adapter = _adapter([(_) => _stream('data: a\n\n')]);
-    final result = await ClientSender(adapter).openEvents(
+    final result = await ClientPipeline(transport: adapter).openEvents(
       watch,
       (m) => m.data,
       decodeError,
@@ -295,7 +295,7 @@ void main() {
         },
       ),
     ]);
-    final result = await ClientSender(adapter).openEvents(
+    final result = await ClientPipeline(transport: adapter).openEvents(
       watch,
       (m) => m.data,
       decodeError,

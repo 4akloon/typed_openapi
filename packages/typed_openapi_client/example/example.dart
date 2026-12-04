@@ -30,7 +30,7 @@ final class CannedTransport implements ClientTransport {
 Future<Result<String, String>> getPetName(
   ClientTransport transport,
   int id,
-) => ClientSender(transport).send(
+) => ClientPipeline(transport: transport).send(
   OperationRequest(
     const OperationInfo(
       operationId: 'getPet',

@@ -26,7 +26,7 @@ void main() {
     final adapter = FakeTransport(
       (_) => next < bodies.length ? _stream(bodies[next++]) : _stream('', 204),
     );
-    final result = await ClientSender(adapter).openEvents(
+    final result = await ClientPipeline(transport: adapter).openEvents(
       watch,
       (m) => m.data,
       decodeError,

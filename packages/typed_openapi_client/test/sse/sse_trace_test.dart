@@ -33,18 +33,19 @@ void main() {
     bool reconnect = true,
     String Function(SseMessage)? decode,
   }) async {
-    final result = await ClientSender(transport).openEvents<String, Never>(
-      request,
-      decode ?? (m) => m.data,
-      (r) => r.undocumented(),
-      call: CallOptions(
-        sse: SseOptions(
-          reconnect: reconnect,
-          onTrace: traces.add,
-          wait: (_) async {},
-        ),
-      ),
-    );
+    final result = await ClientPipeline(transport: transport)
+        .openEvents<String, Never>(
+          request,
+          decode ?? (m) => m.data,
+          (r) => r.undocumented(),
+          call: CallOptions(
+            sse: SseOptions(
+              reconnect: reconnect,
+              onTrace: traces.add,
+              wait: (_) async {},
+            ),
+          ),
+        );
     return (result as Success<Stream<SseItem<String>>, Never>).data.toList();
   }
 
@@ -115,8 +116,8 @@ void main() {
 
   test('an onTrace from the client defaults names the operation', () async {
     final traces = <SseTrace>[];
-    final sender = ClientSender(
-      FakeTransport((_) => stream('data: x\n\n', 204)),
+    final sender = ClientPipeline(
+      transport: FakeTransport((_) => stream('data: x\n\n', 204)),
       defaults: CallOptions(sse: SseOptions(onTrace: traces.add)),
     );
     final result = await sender.openEvents<String, Never>(
@@ -197,8 +198,8 @@ void main() {
     () async {
       final traces = <SseTrace>[];
       final result =
-          await ClientSender(
-            FakeTransport(
+          await ClientPipeline(
+            transport: FakeTransport(
               (_) => throw const TransportException(.connection, 'down'),
             ),
           ).openEvents<String, Never>(
@@ -237,8 +238,8 @@ void main() {
     () async {
       var calls = 0;
       final result =
-          await ClientSender(
-            FakeTransport((_) => stream('data: x\n\n')),
+          await ClientPipeline(
+            transport: FakeTransport((_) => stream('data: x\n\n')),
           ).openEvents<String, Never>(
             request,
             (m) => m.data,
@@ -267,7 +268,7 @@ void main() {
     fakeAsync((async) {
       final traces = <SseTrace>[];
       final transport = ScriptedTransport([ScriptedConnection.open()]);
-      ClientSender(transport)
+      ClientPipeline(transport: transport)
           .openEvents<String, Never>(
             request,
             (m) => m.data,
@@ -297,7 +298,7 @@ void main() {
       final traces = <SseTrace>[];
       final cancel = CancelSignal();
       final items = <SseItem<String>>[];
-      ClientSender(ScriptedTransport([ScriptedConnection.open()]))
+      ClientPipeline(transport: ScriptedTransport([ScriptedConnection.open()]))
           .openEvents<String, Never>(
             request,
             (m) => m.data,
@@ -328,8 +329,8 @@ void main() {
   test('a listener that cancels closes the trace once', () async {
     final traces = <SseTrace>[];
     final result =
-        await ClientSender(
-          FakeTransport((_) => stream('data: x\n\n')),
+        await ClientPipeline(
+          transport: FakeTransport((_) => stream('data: x\n\n')),
         ).openEvents<String, Never>(
           request,
           (m) => m.data,
