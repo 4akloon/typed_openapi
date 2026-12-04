@@ -21,8 +21,12 @@ export 'src/params/parameters.dart'
         PathStyle,
         QueryParameter,
         QueryStyle;
+export 'src/pipeline/body_observer.dart' show BodyObserver, ResponseHead;
 export 'src/pipeline/call_outcome.dart' show CallOutcome;
 export 'src/pipeline/call_request.dart' show CallRequest;
+export 'src/pipeline/exchange.dart' show Exchange;
+export 'src/pipeline/interceptor.dart' show Interceptor;
+export 'src/pipeline/next.dart' show Next;
 export 'src/request/file_upload.dart' show FileUpload;
 export 'src/request/form_body.dart' show FormBody, FormEncoding;
 export 'src/request/json_body.dart' show JsonBody;
