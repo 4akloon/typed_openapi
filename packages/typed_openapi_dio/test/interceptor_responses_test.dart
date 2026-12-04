@@ -36,7 +36,7 @@ void main() {
           ),
         ),
       );
-    return ClientSender(DioTransport(dio)).send(
+    return ClientPipeline(transport: DioTransport(dio)).send(
       const OperationRequest(info),
       decode ?? (r) => r.success(r.json),
     );
@@ -99,5 +99,105 @@ void main() {
       },
     );
     expect((result as Success<Object?, Never>).data, {'id': 1});
+  });
+
+  group('an onError interceptor', () {
+    Future<Result<Object?, Object?>> sendRejected(
+      Object? data, {
+      int status = 404,
+      DioExceptionType type = DioExceptionType.badResponse,
+    }) {
+      final dio = Dio(BaseOptions(baseUrl: 'https://api.test'))
+        ..httpClientAdapter = FakeAdapter.json(status, {'code': 'x'})
+        ..interceptors.add(
+          InterceptorsWrapper(
+            onError: (e, handler) => handler.next(
+              e.copyWith(
+                type: type,
+                response: Response(
+                  requestOptions: e.requestOptions,
+                  statusCode: status,
+                  data: data,
+                  headers: Headers.fromMap(json),
+                ),
+              ),
+            ),
+          ),
+        );
+      return ClientPipeline(transport: DioTransport(dio)).send(
+        const OperationRequest(info),
+        (r) => switch (r.statusCode) {
+          404 => r.error(r.json),
+          _ => r.undocumented(),
+        },
+      );
+    }
+
+    test(
+      'an error response whose data became a map is a typed error',
+      () async {
+        final result = await sendRejected({'parsed': true});
+        final error = result as HttpError<Object?, Object?>;
+        expect(error.body, {'parsed': true});
+        expect(error.statusCode, 404);
+      },
+    );
+
+    test(
+      'an error response whose data became a string is a typed error',
+      () async {
+        final result = await sendRejected('{"parsed":true}');
+        expect((result as HttpError<Object?, Object?>).body, {
+          'parsed': true,
+        });
+      },
+    );
+
+    test('an error response with null data has an empty body', () async {
+      final result = await sendRejected(null, status: 500);
+      final failure = result as UndocumentedStatus<Object?, Object?>;
+      expect(failure.statusCode, 500);
+      expect(failure.rawBody, isNull);
+    });
+
+    test(
+      'a connection error that carries a response stays a transport failure',
+      () async {
+        final result = await sendRejected(
+          'x',
+          status: 302,
+          type: DioExceptionType.connectionError,
+        );
+        expect(
+          (result as TransportError<Object?, Object?>).exception.kind,
+          TransportExceptionKind.connection,
+        );
+      },
+    );
+
+    test(
+      'a new DioException of any type that keeps the adapter response is a '
+      'response',
+      () async {
+        final dio = Dio(BaseOptions(baseUrl: 'https://api.test'))
+          ..httpClientAdapter = FakeAdapter.json(404, {'code': 'x'})
+          ..interceptors.add(
+            InterceptorsWrapper(
+              onError: (e, handler) => handler.next(
+                DioException(
+                  requestOptions: e.requestOptions,
+                  response: e.response,
+                  error: 'refresh failed',
+                ),
+              ),
+            ),
+          );
+        final result = await ClientPipeline(transport: DioTransport(dio)).send(
+          const OperationRequest(info),
+          (r) => r.error<Object?, Object?>(r.json),
+        );
+        expect((result as HttpError<Object?, Object?>).body, {'code': 'x'});
+      },
+    );
   });
 }

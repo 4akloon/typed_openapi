@@ -2,7 +2,7 @@
 
 An operation whose success is a `text/event-stream` is generated as a method
 that returns `Future<Result<Stream<SseItem<T>>, E>>` and calls
-`ClientSender.openEvents`. The `Result` tells you whether the stream
+`ClientPipeline.openEvents`. The `Result` tells you whether the stream
 opened; the `Stream` is a sequence of typed items that follows the WHATWG
 event-stream rules, optionally reconnects with `Last-Event-ID`, and always
 ends with one `SseDisconnected`. Problems with the data are items, never
@@ -19,6 +19,8 @@ switch (await api.pets.watchPet(petId: 7)) {
           log(error);
         case SseReconnecting(:final attempt):  // before each reconnection attempt
           showRetrying(attempt);
+        case SseReconnected():                 // a reconnection opened
+          showConnected();
         case SseDisconnected():                // always the last item
           break;
       }
@@ -66,6 +68,7 @@ carry the stream; a range is expanded) in the `OperationRequest`.
 | `SseEvent<T>` | An event whose data decoded as `T` | `data`, `event` (default `message`), `id`, `retry` |
 | `SseDecodeError<T>` | One event whose data does not match its schema; later events still come | `error` (`JsonDecodeException`), `message` (the `SseMessage` as received) |
 | `SseReconnecting<T>` | The connection ended and the stream will reconnect after a wait | `attempt` (from 1), `delay`, `cause`, `stackTrace` |
+| `SseReconnected<T>` | A reconnection opened (a stream status); the new connection's items follow. The first connection has none | `attempt` (the number of the `SseReconnecting` it follows) |
 | `SseDisconnected<T>` | The end; **always the last item** | `cause`, `stackTrace`, `lastEventId`, `retry`, `receivedMessage` |
 
 `SseEvent.id` and `retry` are the stream's **last** id and retry, which
@@ -217,7 +220,9 @@ The connection ended (the server closed it, or it failed):
 1. The stream emits `SseReconnecting(attempt, delay, cause)`; `cause` is
    `null` when the server closed the connection, else the error.
 2. It waits `delay`.
-3. It opens the request again with `Last-Event-ID` set to the last id.
+3. It opens the request again with `Last-Event-ID` set to the last id;
+   when the response has a stream status the stream emits
+   `SseReconnected(attempt)` before the new connection's items.
 4. The new connection's items follow. A failed attempt that counts as
    transient (see [Which failures are retried](#which-failures-are-retried))
    is the next attempt.
@@ -226,6 +231,7 @@ The connection ended (the server closed it, or it failed):
 SseEvent(a, event=message, id="41")
 SseReconnecting(attempt=1, delay=250ms, cause=null)              <- server closed; its retry: 250
 SseReconnecting(attempt=2, delay=500ms, cause=connectionError)   <- refused
+SseReconnected(attempt=2)                                        <- attempt 2 opened
 SseEvent(b, event=message, id="41")
 SseReconnecting(attempt=1, delay=250ms, cause=null)              <- a message resets the count
 SseDisconnected(cause=null, lastEventId="41", retry=0:00:00.250000, receivedMessage=false)
@@ -394,7 +400,7 @@ classes take `defaults`, which the client merges with each call's
 `CallOptions` before anything else reads them:
 
 ```dart
-final client = CoreApiClient(
+final client = CoreApiClient.withTransport(
   DioTransport(dio),
   defaults: CallOptions(
     sse: SseOptions(
@@ -445,7 +451,7 @@ out is unset and inherits the default; writing `maxAttempts: null` means
 never give up and wins over a default of 5. A call that leaves it out
 inherits an unlimited default too.
 
-A plain request ignores `sse`. `ClientSender(transport, defaults: ...)` takes
+A plain request ignores `sse`. `ClientPipeline(transport: transport, defaults: ...)` takes
 the same value if you build a sender by hand.
 
 ## Retrying the opening

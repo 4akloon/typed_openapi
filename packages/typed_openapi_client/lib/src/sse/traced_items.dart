@@ -57,7 +57,7 @@ final class _Traced<T> {
       case SseDisconnected(:final cause):
         if (cause != null) _tracer.error(cause, item.stackTrace);
         _close();
-      case SseEvent() || SseDecodeError():
+      case SseEvent() || SseDecodeError() || SseReconnected():
         break;
     }
     _out.add(item);

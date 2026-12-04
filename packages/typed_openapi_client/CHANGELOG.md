@@ -1,3 +1,80 @@
+## 0.4.0 - Unreleased
+
+### Breaking changes
+- `ClientPipeline` replaces `ClientSender`:
+  `ClientPipeline(transport: transport, interceptors: [...], defaults: ...)`.
+  A call runs through the interceptors, outermost first, and then the
+  transport; generated clients take the pipeline.
+- A content type of a `FileUpload` or a multipart part that is not a media
+  type is a `TransportError` of kind `other` whose cause is the
+  `FormatException`; it was thrown by `send`. The request is still not sent.
+- A JSON success is parsed as its bytes arrive and is never held whole, so
+  the `DecodeError` of one that is not JSON has no `rawBody` (it was the
+  text). An error status still keeps the text.
+- `SseItem` has a new case, `SseReconnected(attempt)`, emitted when a
+  reconnection opens, before the new connection's items: an exhaustive
+  `switch` over `SseItem` needs a case for it.
+
+### Added
+- `Interceptor`, `Exchange`, `Next`, `CallRequest` and `CallOutcome`: an
+  interceptor reads and changes the request, calls `next` (again, to retry),
+  answers without the transport with `next.respond`, and gets the outcome
+  back. `Exchange.onAttempt` changes the request of every attempt just
+  before it is sent, `Exchange.tap` registers a `BodyObserver`, and
+  `Exchange.wait` waits until a delay passes or the call is cancelled. An
+  `Exception` an interceptor throws is a failure outcome; an `Error` reaches
+  the caller.
+- `JsonBody`, the JSON request body generated code passes: it keeps the
+  model and is encoded again on every attempt.
+- `RequestMeta`, the operation, method and target of a request.
+  `HttpError`, `UndocumentedStatus` and `DecodeError` carry it as `request`,
+  and `HttpError` keeps the body before it was decoded as `rawBody`; the
+  generated decoders fill both through `RawResponse.error` and
+  `RawResponse.undocumented`, so the generated code does not change.
+- Every connection of an event stream, the first and each reconnection,
+  runs through the interceptors (`CallRequest.isEventStream` is true): an
+  `onAttempt` token is fresh on a reconnection and an interceptor that
+  refreshes on 401 reopens the stream. A tap sees the events, not the bytes.
+- `ClientTransport.split(test, onTrue, onFalse)` sends each request through
+  one of two transports, such as event streams through one that streams.
+
+- A JSON success response is parsed as its bytes arrive. Below
+  `ClientPipeline.inlineDecodeLimit` (a `Content-Length` under 232 KiB and
+  no `Content-Encoding`, whose length is the compressed one) it
+  is parsed on the calling isolate; a larger one, or one without a
+  `Content-Length`, is parsed and decoded in an isolate spawned for the
+  call, and only the `Result` comes back (on the web, where there are no
+  isolates, it is parsed inline). An `Error` a decoder throws there reaches
+  the caller as a `DecodeWorkerError`.
+- `SseOptions.maxEventLength` caps one event at 1048576 characters by
+  default: a longer event is an `SseDecodeError` as soon as it passes the
+  cap, its rest is dropped up to the next empty line, and the stream goes
+  on, so a line that never ends no longer grows the buffer.
+- `SseWake` in `SseOptions.wake` (one may serve every stream of a client):
+  `wakeUp({dropIfSilentFor})` cuts a backoff wait short, starts the count of
+  failed attempts again and drops a connection that heard nothing for that
+  long; `reconnectNow()` drops the connection and reconnects at once with
+  `Last-Event-ID`. Neither counts as a failure; a stream listens only while
+  it is open.
+
+### Changed
+- A JSON request body is written as UTF-8 bytes directly
+  (`JsonUtf8Encoder`), without an intermediate string.
+- The progress callbacks count per attempt: a retried request reports its
+  bytes from zero again.
+
+## 0.3.2 - Unreleased
+
+### Fixed
+- A multipart body can be listened to more than once: every listen writes the
+  parts again, so an HTTP client or an interceptor that retries the request
+  sends the same bytes. A part read from a `FileUpload.stream` still reads
+  once; a second listen fails with that stream's error.
+- `JsonReader.asInt` accepts a whole double of magnitude at most 2^53 (`1.0`,
+  `1e3`), which servers in languages without an integer type send for integer
+  fields. A fraction, a larger magnitude and a value that is not finite are
+  still a `JsonDecodeException`.
+
 ## 0.3.1
 
 No changes; the version moves with the others (the four published packages

@@ -94,7 +94,7 @@ import 'src/petstore/petstore.dart';
 
 Future<void> main() async {
   final dio = Dio(BaseOptions(baseUrl: PetstoreClient.server));
-  final client = PetstoreClient(DioTransport(dio));
+  final client = PetstoreClient.withTransport(DioTransport(dio));
 
   switch (await client.pets.getPet(id: 7)) {
     case Success(:final data):
@@ -119,6 +119,7 @@ Against a server that answers `{"id": 7, "name": "Rex", "status": "available"}` 
 - **Request bodies.** JSON, forms, multipart with typed parts, text, bytes and files: [Request bodies](doc/generated/request_bodies.md).
 - **Event streams.** `text/event-stream` operations become `Stream`s with reconnection and typed event unions: [Event streams](doc/generated/event_streams.md).
 - **Security metadata.** Each operation carries its security requirements as data; it never signs requests for you: [Security](doc/generated/security.md).
+- **Interceptors.** A client takes a `ClientPipeline` (`PetstoreClient(ClientPipeline(transport: ..., interceptors: [...]))`): auth, retries, logging and mocks see the operation and the typed result: [Interceptors](doc/interceptors.md).
 - **Your Dio stays yours.** `DioTransport` uses the `Dio` you pass as it is: interceptors, adapters and options are not touched.
 - **Safe to run in CI.** [`check`](doc/cli.md) exits non-zero on new errors, a [baseline](doc/baseline.md) accepts the old ones, and output is available as text, JSON, SARIF and GitHub annotations: [CI](doc/ci.md).
 - **Deterministic, and careful with your files.** The same spec and config give byte-identical code. `generate` replaces its output atomically and refuses to delete a file it did not write: [Generated output](doc/generate_output.md).
@@ -154,6 +155,7 @@ Exit code `0` means no errors, `1` errors, `64` a usage error and `78` a config 
 | [Models](doc/generated/models.md), [Enums](doc/generated/enums.md), [Unions](doc/generated/unions.md) | Generated types. |
 | [Operations](doc/generated/operations.md), [Request bodies](doc/generated/request_bodies.md), [Responses and errors](doc/generated/responses_and_errors.md) | Generated methods. |
 | [Event streams](doc/generated/event_streams.md), [Security](doc/generated/security.md) | SSE and security metadata. |
+| [Interceptors](doc/interceptors.md) | The `ClientPipeline` a client takes: auth, retries, taps, `respond`, decoding off the main isolate, tested recipes. |
 | [NestJS](doc/frameworks/nestjs.md), [FastAPI](doc/frameworks/fastapi.md), [Spring](doc/frameworks/spring.md), [ASP.NET](doc/frameworks/aspnet.md) | What each framework's spec needs. |
 | [Programmatic API](doc/programmatic_api.md) | Running the checker and the writer from Dart code. |
 | [Troubleshooting](doc/troubleshooting.md) | Common problems and what to do. |

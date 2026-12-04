@@ -37,7 +37,7 @@ Future<void> main() async {
   final adapter = Adapter();
   final dio = Dio(BaseOptions(baseUrl: 'https://wire.example.com'))
     ..httpClientAdapter = adapter;
-  final wire = ApiClient(DioTransport(dio)).wire;
+  final wire = ApiClient.withTransport(DioTransport(dio)).wire;
 
   // A parameter or a part named like a function the code calls is renamed.
   adapter.answers.add(() => empty(204));

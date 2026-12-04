@@ -292,6 +292,28 @@ and stripe lists (breaking/switch-breaking/wire/additive/docs) 9/9/0/25/1,
 breaking changes on the rename probes where `--fresh-names` gives 3, 4 and 8,
 and the fuzz of 200 seeds finds 0 problems.
 
+## Parked from the request pipeline (client 0.4.0)
+
+The pipeline of `docs/superpowers/specs/2026-12-04-request-pipeline-design.md`
+leaves room for these; none is planned yet.
+
+- **Response cache.** In memory: an interceptor keeps the immutable `Result`
+  of a call. On disk, as HTTP caches do (`ETag`, `If-None-Match`, 304,
+  `Cache-Control`): a tap writes the chunks to a file as they pass, and
+  `next.respond` replays the stored body through the operation's decoder.
+- **A transport that posts chunks to the decoding isolate.** A native
+  transport (Rust posting to a native port) could hand the body to the
+  isolate that decodes it directly; the core would then copy chunks back to
+  the main isolate only for calls with taps, which it knows from the
+  exchange.
+- **OpenAPI Overlay 1.0.** Read an overlay document next to the spec as an
+  alternative to the overrides file.
+- **Inline enums as component enums.** A heuristic that declares one enum
+  for equal inline enums of the same property name across schemas, with a
+  diagnostic, instead of one per site.
+- **`FileUpload.reopenable`.** A file upload built from a function that opens
+  the stream again, so a call with a streamed file can be retried.
+
 ## Parked from the M12 reviews
 
 Findings of the M12 reviews that the fix rounds did not fix. The reviews also

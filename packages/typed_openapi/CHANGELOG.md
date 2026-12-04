@@ -1,3 +1,27 @@
+## 0.4.0 - Unreleased
+
+### Output changes
+- A group's constructor takes the client's `ClientPipeline`
+  (`PetsApi(ClientPipeline pipeline)`), and the root client hands its
+  pipeline to every group. `Root.withTransport(transport, defaults: ...)`
+  builds the client over a bare transport, as the old constructor did.
+- A JSON request body is passed as `JsonBody(body, (body) => body.toJson())`,
+  so an interceptor reads the model and every attempt encodes it again; a
+  body already in its JSON form (a string, a `JsonValue`) is passed as it is.
+- `pipeline` is reserved among the root client's members (a group named so
+  gets `pipeline2`), and the type names the client exports are reserved for
+  declarations: `ClientPipeline`, `JsonBody`, `CallRequest`, `CallOutcome`,
+  `Interceptor`, `Exchange`, `Next`, `BodyObserver`, `ResponseHead` and
+  `RequestMeta` (a schema of one of these names gets a suffix, TOA551).
+- The manifest `.typed_openapi.json` records `typed_openapi 0.4.0` as the
+  generator.
+
+## 0.3.2 - Unreleased
+
+### Output changes
+- The manifest `.typed_openapi.json` records `typed_openapi 0.3.2` as the
+  generator, so its `inputs` hash differs. No generated Dart file changes.
+
 ## 0.3.1
 
 ### Output changes

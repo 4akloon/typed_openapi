@@ -1,6 +1,8 @@
 import 'dart:math';
-import 'dart:typed_data';
 
+import '../client/call_options.dart';
+import '../client/event_opener.dart';
+import '../client/request_builder.dart';
 import '../json/json_decode_exception.dart';
 import '../request/body_encoder.dart';
 import '../request/operation_request.dart';
@@ -11,58 +13,82 @@ import '../sse/sse_message.dart';
 import '../sse/sse_options.dart';
 import '../transport/client_transport.dart';
 import '../transport/transport_exception.dart';
-import '../transport/transport_response.dart';
-import 'call_options.dart';
-import 'client_results.dart';
-import 'event_opener.dart';
-import 'request_builder.dart';
-import 'response_reader.dart';
+import 'call_context.dart';
+import 'call_handler.dart';
+import 'chain.dart';
+import 'interceptor.dart';
+import 'off_isolate_decoder.dart';
+import 'outcome_cast.dart';
+import 'response_decoding.dart';
+import 'transport_terminal.dart';
 
-/// Sends an [OperationRequest] through a [ClientTransport] and turns every
-/// outcome into a [Result]: what every generated group holds.
+/// Sends an [OperationRequest] through [interceptors] and then a
+/// [ClientTransport], and turns every outcome into a [Result]: what every
+/// generated group holds.
 ///
 /// - The core builds the request: the path and the query string (one
 ///   finished target, resolved by the transport against its base URL), the
-///   headers and the body bytes. The transport is used as it is, and nothing
-///   is retried.
+///   headers and, on every attempt, the body bytes. The transport is used
+///   as it is; a request is sent again only when an interceptor calls
+///   `next` again.
 /// - A response of any status is read to the end and decoded here: the
 ///   decoder switches on the status, so a transport whose interceptors turn
 ///   an error into another response still gets a typed result.
-/// - A cancel is [Cancelled], another [TransportException] is
-///   [TransportError], a body the decoder rejects with
-///   [JsonDecodeException] is [DecodeError], and so is a [FormatException]
-///   it throws (a user converter or `Date.parse` rejecting the data), at the
-///   root pointer, and a JSON body that does not parse. Nothing else is
-///   caught: an [Error] thrown by the decoder or the transport reaches the
-///   caller.
-final class ClientSender {
-  /// Sends requests through [transport]; [defaults] are merged under the
-  /// options of every call ([CallOptions.merge]); [boundary] makes the
-  /// boundary of each multipart body (random by default, fixed in tests).
-  ClientSender(
-    this.transport, {
+/// - A cancel is [Cancelled], another [TransportException] or an
+///   `Exception` thrown by an interceptor is [TransportError], a body the
+///   decoder rejects with [JsonDecodeException] is [DecodeError], and so is
+///   a [FormatException] it throws (a user converter or `Date.parse`
+///   rejecting the data), at the root pointer, and a JSON body that does
+///   not parse. An [Error] thrown by the decoder, an interceptor or the
+///   transport reaches the caller.
+final class ClientPipeline {
+  /// Sends requests through [interceptors], outermost first, and then
+  /// [transport]; [defaults] are merged under the options of every call
+  /// ([CallOptions.merge]); [boundary] makes the boundary of each
+  /// multipart body (random by default, fixed in tests).
+  ClientPipeline({
+    required this.transport,
+    this.interceptors = const [],
     this.defaults = const CallOptions(),
+    this.inlineDecodeLimit = defaultInlineDecodeLimit,
     String Function()? boundary,
   }) : _builder = RequestBuilder(
          BodyEncoder(boundary ?? _randomBoundary),
          defaultHeaders: defaults.headers,
        ),
-       _options = defaults.withoutHeaders();
+       _options = defaults.withoutHeaders(),
+       _decoding = ResponseDecoding(
+         inlineDecodeLimit: inlineDecodeLimit,
+         offIsolate: const OffIsolateDecoder(),
+       );
+
+  /// The default of [inlineDecodeLimit]: 232 KiB, where decoding on the
+  /// main isolate starts to hold it longer than handing the body to
+  /// another isolate (measured by the decode benchmark of the tool
+  /// package).
+  static const int defaultInlineDecodeLimit = 237568;
 
   /// The transport every request goes through.
   final ClientTransport transport;
+
+  /// The interceptors every call runs through, outermost first.
+  final List<Interceptor> interceptors;
 
   /// The options every call starts from; a call's own options win field by
   /// field.
   final CallOptions defaults;
 
+  /// The size in bytes below which a JSON response is decoded on the
+  /// calling isolate.
+  final int inlineDecodeLimit;
+
   final RequestBuilder _builder;
+
+  final ResponseDecoding _decoding;
 
   // The defaults but their headers, which the builder layers under the
   // operation's; merging a call into this keeps the call's headers alone.
   final CallOptions _options;
-
-  static const _results = ClientResults();
 
   /// Sends [request] and decodes the response of any status with [decode].
   Future<Result<T, E>> send<T, E>(
@@ -71,17 +97,21 @@ final class ClientSender {
     CallOptions? call,
   }) async {
     final merged = _options.merge(call);
-    final sent = _builder.build(request, merged);
-    if (merged.cancel case final cancel? when cancel.isCancelled) {
-      return _results.cancelledBefore(cancel);
-    }
-    final TransportResponse response;
-    try {
-      response = await transport.send(sent);
-    } on TransportException catch (e, stackTrace) {
-      return _results.failure(e, stackTrace);
-    }
-    return _read(response, request.responseKind, merged, decode);
+    final context = CallContext<T, E>(
+      decoding: _decoding,
+      decode: decode,
+      responseKind: request.responseKind,
+      options: merged,
+    );
+    final outcome = await Chain(
+      interceptors,
+      TransportTerminal(
+        CallHandler(transport, context),
+        _builder,
+        onSendProgress: merged.onSendProgress,
+      ),
+    ).run(_builder.callRequest(request, merged));
+    return OutcomeCast.resultOf<T, E>(outcome);
   }
 
   /// Opens a `text/event-stream` operation. A status in
@@ -97,6 +127,10 @@ final class ClientSender {
   /// an [Error] thrown by [decodeEvent] is a bug of the program, so it
   /// reaches the listener as a stream error and the stream closes. Problems
   /// with the data are items ([SseDecodeError]), never errors.
+  ///
+  /// Every connection, the first and each reconnection, runs through the
+  /// [interceptors] as a call does (`CallRequest.isEventStream` is true);
+  /// a tap sees its events, not its bytes.
   ///
   /// The stream reconnects (R12.5) when [reconnection] and `call.sse` say
   /// so (see [SseReconnection], [SseOptions] and `SseReconnector`); a 204
@@ -128,42 +162,13 @@ final class ClientSender {
       'read to the end as an error body, so an endless stream would fill '
       'memory. This is a bug of the generated code.',
     );
-    return EventOpener(transport, _builder).open(
+    return EventOpener(transport, _builder, interceptors).open(
       request,
       decodeEvent,
       decodeError,
       call: _options.merge(call),
       reconnection: reconnection,
     );
-  }
-
-  /// Reads [response] to the end as [kind] says and decodes it.
-  Future<Result<T, E>> _read<T, E>(
-    TransportResponse response,
-    ResponseKind kind,
-    CallOptions? call,
-    Result<T, E> Function(RawResponse response) decode,
-  ) async {
-    final Uint8List bytes;
-    try {
-      bytes = await ResponseReader(call?.onReceiveProgress).readAll(response);
-    } on TransportException catch (e, stackTrace) {
-      return _results.failure(e, stackTrace);
-    } on Exception catch (e, stackTrace) {
-      return _results.unexpected(e, stackTrace);
-    }
-    final RawResponse raw;
-    try {
-      raw = ResponseReader.raw(response, bytes, kind);
-    } on JsonDecodeException catch (e) {
-      return _results.decodeError(
-        e,
-        response.statusCode,
-        bytes,
-        response.headers,
-      );
-    }
-    return _results.decode(raw, decode);
   }
 
   /// A boundary of 10 random digits after a fixed prefix, as Dio made one.

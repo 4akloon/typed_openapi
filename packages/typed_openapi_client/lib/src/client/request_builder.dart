@@ -1,7 +1,7 @@
+import '../pipeline/call_request.dart';
 import '../request/body_encoder.dart';
 import '../request/encoded_body.dart';
 import '../request/operation_request.dart';
-import '../transport/cancel_signal.dart';
 import '../transport/transport_request.dart';
 import 'call_options.dart';
 import 'progress_counter.dart';
@@ -26,47 +26,79 @@ final class RequestBuilder {
   /// the operation's. A call that gives a name a `null` removes it here.
   final Map<String, Object?> defaultHeaders;
 
-  /// The request of [request] with [call], whose headers are the call's own
-  /// (not merged with the defaults'): for an event stream ([events])
-  /// with `Accept: text/event-stream` and, when it is not empty and a valid
-  /// header value, [lastEventId] as `Last-Event-ID`. [cancel] wins over the
-  /// call's signal.
+  /// The [CallRequest] of [request] with [call], before its body is
+  /// encoded: the target, the headers without the body's type and length,
+  /// and the body as the operation gave it. The headers are the call's own
+  /// (not merged with the defaults'); for an event stream ([events]) with
+  /// `Accept: text/event-stream` and, when it is not empty and a valid
+  /// header value, [lastEventId] as `Last-Event-ID`.
   ///
-  /// Throws what encoding the body throws ([ArgumentError],
-  /// [FormatException]) and [ArgumentError] for a path without a value.
-  TransportRequest build(
+  /// Throws [ArgumentError] for a path without a value.
+  CallRequest callRequest(
     OperationRequest request,
     CallOptions? call, {
     bool events = false,
-    CancelSignal? cancel,
     String lastEventId = '',
+  }) => CallRequest(
+    operation: request.operation,
+    method: request.operation.method,
+    target: request.resolvePath(),
+    headers: _headers(request, call, events, lastEventId),
+    body: request.body,
+    contentType: request.contentType,
+    isEventStream: events,
+    cancel: call?.cancel,
+    extra: {...?call?.extra},
+  );
+
+  /// The [TransportRequest] of [request] whose body is [body]: the body's
+  /// `Content-Type` replaces any the headers have, `Content-Length` goes
+  /// last, [onSendProgress] counts the bytes as they are sent and
+  /// [observe] wraps the counted stream (the taps of an attempt).
+  TransportRequest transportRequest(
+    CallRequest request,
+    EncodedBody? body, {
+    void Function(int count, int total)? onSendProgress,
+    Stream<List<int>> Function(Stream<List<int>> body)? observe,
   }) {
-    final body = encoder.encode(request);
-    final headers = _headers(request, call, body, events, lastEventId);
+    final headers = _HeaderList();
+    for (final MapEntry(:key, :value) in request.headers.entries) {
+      headers.add(key, value);
+    }
+    if (body?.contentType case final type?) {
+      headers
+        ..remove('content-type')
+        ..add('content-type', type);
+    }
+    if (body != null) headers.add('content-length', '${body.length}');
     return TransportRequest(
-      method: request.operation.method,
-      target: request.resolvePath(),
+      method: request.method,
+      target: request.target,
       operation: request.operation,
-      headers: headers,
+      headers: headers.values,
       body: switch (body) {
-        final body? => ProgressCounter(
-          call?.onSendProgress,
-        ).count(body.read(), body.length),
+        final body? => _observed(
+          ProgressCounter(onSendProgress).count(body.read(), body.length),
+          observe,
+        ),
         null => null,
       },
-      cancel: cancel ?? call?.cancel,
-      extra: {...?call?.extra},
-      isEventStream: events,
+      cancel: request.cancel,
+      extra: request.extra,
+      isEventStream: request.isEventStream,
     );
   }
 
+  static Stream<List<int>> _observed(
+    Stream<List<int>> body,
+    Stream<List<int>> Function(Stream<List<int>> body)? observe,
+  ) => observe == null ? body : observe(body);
+
   /// The headers of [request]: `Accept`, the operation's, the defaults'
-  /// that these leave unset, the call's, the stream's `Last-Event-ID`, then
-  /// the body's type and length.
+  /// that these leave unset, the call's, the stream's `Last-Event-ID`.
   Map<String, List<String>> _headers(
     OperationRequest request,
     CallOptions? call,
-    EncodedBody? body,
     bool events,
     String lastEventId,
   ) {
@@ -92,12 +124,6 @@ final class RequestBuilder {
     if (events && _isHeaderValue(lastEventId)) {
       headers.add('Last-Event-ID', lastEventId);
     }
-    if (body?.contentType case final type?) {
-      headers
-        ..remove('content-type')
-        ..add('content-type', type);
-    }
-    if (body != null) headers.add('content-length', '${body.length}');
     return headers.values;
   }
 

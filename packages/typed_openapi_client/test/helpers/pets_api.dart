@@ -133,9 +133,9 @@ class PetsApi {
   PetsApi(
     ClientTransport transport, {
     CallOptions defaults = const CallOptions(),
-  }) : _sender = ClientSender(transport, defaults: defaults);
+  }) : _sender = ClientPipeline(transport: transport, defaults: defaults);
 
-  final ClientSender _sender;
+  final ClientPipeline _sender;
 
   static const _getPetById = OperationInfo(
     operationId: 'getPetById',

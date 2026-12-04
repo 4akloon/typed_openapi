@@ -252,14 +252,11 @@ void main() {
       expect(JsonReader.asValue({'a': 1}).asObject, {'a': 1});
     });
 
-    test('the only widening is an integer where a number is expected', () {
+    test('an integer is widened where a number is expected', () {
       expect(JsonReader.asDouble(1), 1.0);
       expect(JsonReader.asDouble(1), isA<double>());
       expect(JsonReader.asNumber(1), 1);
-      // JavaScript has one number type: 1.0 is the int 1 there.
-      if (!TestPlatform.isWeb) {
-        expect(failure(() => JsonReader.asInt(1.0)).actual, 'a number');
-      }
+      expect(failure(() => JsonReader.asInt(1.5)).actual, 'a number');
       expect(failure(() => JsonReader.asInt('1')).actual, 'a string');
       expect(failure(() => JsonReader.asString(1)).actual, 'a number');
       expect(failure(() => JsonReader.asBool('true')).actual, 'a string');

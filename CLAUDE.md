@@ -34,9 +34,9 @@ pub workspace with seven pure-Dart packages (no Flutter):
 Minimum SDK: Dart 3.10 (`>=3.10.0 <4.0.0`), also for generated code.
 
 The four published packages (core, client, `typed_openapi`, Dio transport)
-share one version, `0.3.1`, released by hand with
+share one version, `0.4.0`, released by hand with
 `docs/release-checklist.md` (the tags and the publish follow the merge); their
-CHANGELOGs head `## 0.3.1` (a section titled `## <version> - Unreleased` is a
+CHANGELOGs head `## 0.4.0 - Unreleased` (a section titled `## <version> - Unreleased` is a
 version not yet released).
 
 ## Commands
@@ -776,18 +776,21 @@ Engine folders under `packages/typed_openapi_core/lib/src/`, generator folders
   barrel's name), which exports both barrels and holds the root class
   (`ClientIr.root`: a field per group, servers as `static const` or a
   `static String` method of the URL variables; it never sets a base URL; its
-  constructor is `Root(ClientTransport transport, {CallOptions defaults =
-  const CallOptions()})` and hands `defaults` to every group, so `RootNames`
-  reserves `defaults` and a group named so gets a suffix, TOA551; the files
-  import `CallOptions`).
+  constructor is `Root(ClientPipeline pipeline)`, which hands the pipeline
+  to every group, and `Root.withTransport(ClientTransport transport,
+  {CallOptions defaults = const CallOptions()})` builds the pipeline over a
+  bare transport, so `RootNames` reserves `defaults` and `pipeline` and a
+  group named so gets a suffix, TOA551; the files import `CallOptions`).
   `OperationEmitter` (with `RequestWriter` for parameters and bodies,
   `DecoderWriter` for the status `switch`, `StatusTypeEmitter` and
   `PartsEmitter` for the types after the class) writes a group: a plain `class` with
-  `{Group}(ClientTransport transport, {CallOptions defaults = const CallOptions()})` (a `ClientSender` over it, given the defaults), a private `OperationInfo` (tags, security) and a
+  `{Group}(ClientPipeline pipeline)`, a private `OperationInfo` (tags, security) and a
   static decoder per operation (private names apart in their own scope),
   methods with named arguments only (`required` for required ones; enum
   arguments take the known values), `body`, then `CallOptions? call`,
-  returning `Future<Result<T, E>>` from `ClientSender.send` (a method
+  returning `Future<Result<T, E>>` from `ClientPipeline.send`; a JSON body
+  is passed as `JsonBody(body, (body) => <its JSON>)` unless it already is
+  its JSON (a string, a `JsonValue`), so interceptors read the model (a method
   with `OperationIr.events` returns `Stream<SseItem<T>>` from `openEvents`
   through `EventStreamWriter`: `streamStatuses` are its 2xx statuses, a
   range written once as `for (var s = 200; s < 300; s++) s` and not next to
@@ -1271,7 +1274,9 @@ like `test/helpers/pets_api.dart` (illustrative, not a contract);
 `test/generated_client_test.dart` checks that the API composes, including an
 `implements` fake of a tag class.
 
-- `transport/` - `ClientTransport` (`send(TransportRequest)` completes with
+- `transport/` - `ClientTransport` (`ClientTransport.split(test, onTrue,
+  onFalse)` routes each request to one of two, `SplitTransport`;
+  `send(TransportRequest)` completes with
   a `TransportResponse` of any status once its headers arrived; a request
   that gets no response, or a body that fails while it is read, is a
   `TransportException`), `TransportRequest` (method, `target`: the path with
@@ -1283,7 +1288,8 @@ like `test/helpers/pets_api.dart` (illustrative, not a contract);
   `connection`, `cancelled`, `other`, and `CancelSignal` (a base class: a
   cancelled signal stays cancelled; `whenCancelled`, `reason`).
 - `json/` - `JsonReader` (strict reads for generated `fromJson`: the only
-  widening is int where a number is expected; `null` is an error only in a
+  widenings are int where a number is expected and a whole double within
+  ±2^53 where an int is (`JsonIntegers`); `null` is an error only in a
   required non-nullable property, an optional one reads it as absent; RFC
   3339 date-times need an offset, dates are `Date`; a `FormatException` of a
   decoder becomes a `JsonDecodeException` at the property; `checkDepth`
@@ -1301,7 +1307,10 @@ like `test/helpers/pets_api.dart` (illustrative, not a contract);
 - `result/` - sealed `Result<T, E>`: `Success`, `Failure` (`HttpError`,
   `UndocumentedStatus`, `DecodeError`, `TransportError`, `Cancelled`, the
   last two carrying the `TransportException`); no helper methods, pattern
-  matching only. `E = Never` still needs `case Failure()`.
+  matching only. `E = Never` still needs `case Failure()`. `HttpError`
+  (with `rawBody`), `UndocumentedStatus` and `DecodeError` carry `request`,
+  a `RequestMeta` (`request/`: the `OperationInfo`, method and target)
+  that `RawResponse.request` hands them.
 - `params/` - `PathParameter`, `QueryParameter`, `HeaderParameter`,
   `CookieParameter` (OAS styles, RFC 6570 expansion, RFC 3986
   percent-encoding; a path expansion that is empty, `.` or `..` throws
@@ -1340,11 +1349,46 @@ like `test/helpers/pets_api.dart` (illustrative, not a contract);
   not JSON is `ArgumentError`, never stringified. Do not write a shift
   past 31 bits or an int literal beyond 2^53 in `lib/`: neither works in
   JavaScript (the boundary range is the literal `4294967296`).
-- `client/` - `ClientSender(transport)` (`send`, `openEvents`; never
-  retries a request (an event stream reconnects only as R12.5 says)):
-  `RequestBuilder` builds the `TransportRequest` (target, `Accept`, the
-  operation's headers, the call's, `Last-Event-ID`, `Content-Type` and
-  `Content-Length`, nothing else), `ResponseReader` reads the body by
+- `pipeline/` - `ClientPipeline(transport:, interceptors:, defaults:,
+  inlineDecodeLimit:)` (`send`, `openEvents`; sends a request again only
+  when an interceptor calls `next` again (an event stream reconnects only
+  as R12.5 says)). A call is an immutable `CallRequest` (the body as the
+  generated method passed it, a `JsonBody` for JSON) run by `Chain`
+  through the `Interceptor`s (`intercept(Exchange x, Next next)`),
+  outermost first, to a `Terminal`. Each link's `Exchange` registers taps
+  and `onAttempt` changes into its own `ExchangeScope`; `Next` gives the
+  link below a fresh child scope, so a registration reaches every attempt
+  below its link and a retry from above never repeats one made below.
+  `Next.call` never throws an `Exception` (a failure `CallOutcome`, a
+  `TransportException` keeping its kind); `Next.respond` answers without
+  the transport. `TransportTerminal` makes each arrival an attempt (it
+  counts them; a second one with a body that reads once is a
+  `StateError`): the changes, the body encoded afresh, a progress count
+  per attempt, the cancel check, then its `AttemptHandler` sends and
+  reads: `CallHandler` (the transport, `ResponseDecoding`) for `send`,
+  `EventHandler` (`client/`: the `Handshake`, items for a stream status,
+  the error decoder for any other) for each event-stream connection. `ObserverSet` shows each attempt's bytes to the taps (a limit
+  per body, delivered in `Zone.runGuarded`, an `Exception` detaches the
+  observer). `ResponseDecoding` reads the body: text, bytes, an error
+  status and a body whose headers are not JSON whole (a `DecodeError`
+  keeps the text); a JSON success parsed as it arrives (`JsonChunks`),
+  inline below `inlineDecodeLimit` (a `Content-Length` under it, and no
+  `Content-Encoding`: `dart:io` keeps the compressed length) and by
+  `OffIsolateDecoder` otherwise, so its `DecodeError` has no raw body.
+  `OffIsolateDecoder` is a conditional export on `dart.library.io`
+  (dart2wasm has `dart:isolate` without `ReceivePort`): native spawns an
+  isolate per call, sends each chunk as `TransferableTypedData`, and the
+  isolate decodes and returns the `Result` with `Isolate.exit` (an
+  `Exception` of the decoder is thrown again in main, an `Error` reaches
+  `onError` and is a `DecodeWorkerError`; a failing body kills the
+  isolate); the web file parses inline.
+  `OutcomeCast` gives the result back its operation's types (a
+  `TransportError` or `Cancelled` is rebuilt, anything else is a
+  `StateError`).
+- `client/` - `RequestBuilder` builds the `CallRequest` (`callRequest`:
+  target, `Accept`, the operation's headers, the call's, `Last-Event-ID`)
+  and the `TransportRequest` (`transportRequest`: the body's
+  `Content-Type` and `Content-Length`, nothing else), `ResponseReader` reads the body by
   `ResponseKind` and counts it for `onReceiveProgress` (`ProgressCounter`,
   also for `onSendProgress`), `ClientResults` maps responses and
   `TransportException`s to `Result`s (`Cancelled` for `cancelled`, else
@@ -1355,12 +1399,12 @@ like `test/helpers/pets_api.dart` (illustrative, not a contract);
   is read is a `TransportError` of kind `other`, and an `Error` is never
   caught. `CallOptions` (`cancel`: `CancelSignal`, `headers`, `extra` for
   the transport, the progress callbacks, `sse`: `SseOptions`).
-  `ClientSender(transport, {defaults})` merges the defaults with each call
+  `ClientPipeline(transport:, defaults:)` merges the defaults with each call
   once, at the top of `send` and `openEvents` (`CallOptions.merge`: the
   call's value wins; `cancel` and the progress callbacks `call ?? defaults`;
   `extra` a union; `sse` through `SseOptions.merge`), so every later stage
   reads the merged value. The default headers are not merged into the
-  call's: the sender merges its defaults without headers
+  call's: the pipeline merges its defaults without headers
   (`CallOptions.withoutHeaders`) and `RequestBuilder(defaultHeaders:)` layers
   them, lowest to highest, default headers, the operation's (`Accept`, header
   parameters, `Last-Event-ID`), the call's (case-insensitive; a `null` call
@@ -1384,8 +1428,12 @@ like `test/helpers/pets_api.dart` (illustrative, not a contract);
   delay is `max(Retry-After, backoff)` for that attempt only, not capped by
   `maxDelay` but by `RetryAfter.maxWait` (24 hours).
   `SseTrace.operation` names the stream's `OperationInfo`.
-  `EventOpener` opens event streams: `openEvents` needs its stream
-  listened to or cancelled; a listener cancel cancels the request. An
+  `EventOpener` opens event streams, each connection (the first and every
+  reconnection) through the whole chain from the top with a fresh
+  `TransportTerminal`, so interceptors, `onAttempt` changes and a
+  refresh-and-retry see every reconnection and taps get `event`s, not
+  bytes (the data length counts against the limit): `openEvents` needs
+  its stream listened to or cancelled; a listener cancel cancels the request. An
   `EventCall` holds what every connection of one call shares, and its
   `ConnectionSignals` give each connection a `CancelSignal` of its own and
   put one listener, not one per reconnection, on the call's signal. A
@@ -1397,7 +1445,10 @@ like `test/helpers/pets_api.dart` (illustrative, not a contract);
   a last event id and retry; it keeps the messages of `SseBlockDecoder`,
   which reports every block, one `SseBlock` per empty line with the
   stream's last id and retry, since WHATWG sets the id there also when
-  the block has no `data`), `SseItemDecoder` (-> `SseEvent` /
+  the block has no `data`; past `maxEventLength` characters, data and the
+  line being read, a block is emitted at once with `isTooLarge` (an
+  `SseDecodeError` item) and the rest dropped up to the next empty line),
+  `SseItemDecoder` (-> `SseEvent` /
   `SseDecodeError` / `SseDisconnected`; data problems are items, an
   `Error` from the user's decoder is the only stream error; the event
   decoder of a generated union throws `SseEventIgnored` for an event the
@@ -1409,7 +1460,11 @@ like `test/helpers/pets_api.dart` (illustrative, not a contract);
   and blocks with only an `id:` or `retry:` are not messages, so such a
   connection is a failed attempt). `SseReconnector` (R12.5):
   `SseReconnecting(attempt, delay, cause)` before each attempt,
-  `Last-Event-ID`, the server's `retry` (also above the cap) or 1 s
+  `SseReconnected(attempt)` once one opens (before its items; none for the
+  first connection), `SseWake` (`SseOptions.wake`, listened to while the
+  reconnecting stream is open: a wake ends the wait and resets the plan,
+  and drops a connection whose `ConnectionSignals.silence` is long enough,
+  which reconnects at once as attempt 1, uncounted), `Last-Event-ID`, the server's `retry` (also above the cap) or 1 s
   doubling to 30 s, 5 attempts in a row without a message (a message resets
   the count: a stream of ignored heartbeats is not given up), all in
   `SseOptions` with an injectable `wait` (the default is a
@@ -1461,8 +1516,11 @@ differ.
 `Dio` (`dio.request` only, never changed, never retried) with
 `ResponseType.stream`, so a `Transformer` or `responseDecoder` is not used
 and the client reads the bytes. An error status goes through the Dio's
-`onError` interceptors and comes back as a response (a `badResponse`
-`DioException` that carries a `ResponseBody`). `DioFailures` maps a
+`onError` interceptors and comes back as a response (any `badResponse`
+`DioException` that carries a response, and one of any type that still
+carries the adapter's `ResponseBody`, whatever an interceptor made its
+data: `DioResponses` turns a map, list, string, bytes or `null` back into a
+body). `DioFailures` maps a
 `DioException` to a `TransportException` (timeouts `timeout`,
 `connectionError` `connection`, `cancel` `cancelled`, else `other`; the
 `DioException` is the cause) and does so for one raised while the body is
@@ -1475,7 +1533,7 @@ query is built by the client, so interceptors see an empty
 holds `//`, which Dio would collapse. On the web with Dio's default adapter
 an event stream is refused with `webStreamingMessage` (the adapter delivers
 the body only when the connection closes). Inside the workspace its
-`typed_openapi_client: ^0.3.1` resolves to the package next to it
+`typed_openapi_client: ^0.4.0` resolves to the package next to it
 (`resolution: workspace`); a release that needs a new client publishes the
 client first. Tests: `dio_transport_test.dart` (a fake adapter,
 `test/helpers/fake_adapter.dart`), `web_test.dart` (`@TestOn('browser')`),

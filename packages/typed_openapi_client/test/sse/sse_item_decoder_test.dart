@@ -29,6 +29,7 @@ void main() {
     SseDecodeError(:final error, :final message) =>
       'error ${message.data} ${error.pointer}',
     SseReconnecting() => 'reconnecting',
+    SseReconnected(:final attempt) => 'reconnected $attempt',
     SseDisconnected(:final cause) => 'end ${cause ?? 'closed'}',
   };
 
@@ -79,6 +80,7 @@ void main() {
           SseEvent() => 'event',
           SseDecodeError() => 'decode error',
           SseReconnecting() => 'reconnecting',
+          SseReconnected(:final attempt) => 'reconnected $attempt',
           SseDisconnected() => 'disconnected',
         },
       ),

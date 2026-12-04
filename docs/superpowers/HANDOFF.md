@@ -1,6 +1,6 @@
 # Handoff: where typed_openapi stands and how to continue
 
-Last updated: 2026-10-20 (M13 done on its branch). Read this first on a new device or in a new Claude session. Session memory and scratch directories do not travel; this file and the repository hold everything needed.
+Last updated: 2026-12-04 (client 0.3.2 and the 0.4.0 request pipeline done on their branches). Read this first on a new device or in a new Claude session. Session memory and scratch directories do not travel; this file and the repository hold everything needed.
 
 ## State
 
@@ -11,6 +11,24 @@ Last updated: 2026-10-20 (M13 done on its branch). Read this first on a new devi
 | M12 evolution: API snapshot, change report, name lock | [spec](specs/2026-10-13-m12-evolution-design.md) | [plan](plans/2026-10-13-m12-evolution.md) | merged (`92007c1`) |
 | M12b core split: `typed_openapi_core` (engine), `typed_openapi` (generator, CLI), `typed_openapi_test_support` | [spec](specs/2026-10-20-m12b-core-split-design.md) | [plan](plans/2026-10-20-m12b-core-split.md) | merged (`7de073d`) |
 | M13 documentation, lint, distribution, 0.1.0 readiness | [spec](specs/2026-10-13-m13-product-design.md) | [plan](plans/2026-10-20-m13-product.md) | **done on branch `feat/m13-product`; not merged until the owner says so** |
+
+## Client 0.3.2 and 0.4.0: where they stand
+
+- **0.3.2** (patch of the client and the Dio transport): branch `fix/0.3.2`,
+  plan [2026-12-04-client-0.3.2-patch.md](plans/2026-12-04-client-0.3.2-patch.md).
+- **0.4.0** (the request pipeline: `ClientPipeline` with interceptors, taps,
+  `respond`, `split`, streaming JSON decoding with an isolate past
+  `inlineDecodeLimit`, failures that carry `rawBody` and `RequestMeta`,
+  event streams through the chain, `SseReconnected`, `SseWake`,
+  `maxEventLength`; generated clients take a `ClientPipeline`): branch
+  `feat/request-pipeline`, stacked on `fix/0.3.2`, from the
+  [spec](specs/2026-12-04-request-pipeline-design.md) and the
+  [plan](plans/2026-12-04-request-pipeline.md). The user guide is
+  [`packages/typed_openapi/doc/interceptors.md`](../../packages/typed_openapi/doc/interceptors.md).
+- Nothing of either is merged, pushed, tagged or published; that waits for
+  the owner.
+- **Next:** the design of a transport of our own (see the roadmap entry on
+  posting chunks to the decoding isolate), then 0.5.0.
 
 ## M13: where it stands
 

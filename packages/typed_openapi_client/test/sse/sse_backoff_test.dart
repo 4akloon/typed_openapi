@@ -48,12 +48,13 @@ void main() {
       }
       return FakeTransport.response('', 204, 'text/event-stream');
     });
-    final result = await ClientSender(transport).openEvents<String, Never>(
-      request,
-      (m) => m.data,
-      (r) => r.undocumented(),
-      call: CallOptions(sse: options((d) async => waits.add(d))),
-    );
+    final result = await ClientPipeline(transport: transport)
+        .openEvents<String, Never>(
+          request,
+          (m) => m.data,
+          (r) => r.undocumented(),
+          call: CallOptions(sse: options((d) async => waits.add(d))),
+        );
     final stream = (result as Success<Stream<SseItem<String>>, Never>).data;
     return (await stream.toList(), waits);
   }

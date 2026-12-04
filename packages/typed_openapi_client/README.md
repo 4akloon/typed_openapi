@@ -34,8 +34,8 @@ and a transport, such as the Dio one (the generator does not edit your
 ```yaml
 dependencies:
   dio: ^5.11.1
-  typed_openapi_client: ^0.3.1
-  typed_openapi_dio: ^0.3.1
+  typed_openapi_client: ^0.4.0
+  typed_openapi_dio: ^0.4.0
 ```
 
 The SDK floor is Dart 3.10 (`>=3.10.0 <4.0.0`), the same as for generated
@@ -45,7 +45,7 @@ code. `meta` is `^1.15.0` so that the version Flutter pins resolves.
 
 ```dart
 final dio = Dio(BaseOptions(baseUrl: 'https://api.example.com'));
-final api = PetshopClient(DioTransport(dio)); // generated; your Dio as it is
+final api = PetshopClient.withTransport(DioTransport(dio)); // generated; your Dio as it is
 
 switch (await api.pets.getPet(petId: 7)) {
   case Success(:final data):             // Pet, decoded and typed
@@ -86,6 +86,7 @@ cancel, a body that does not match the schema). A bug in your code - an
 | [Server-Sent Events](doc/sse.md) | `openEvents`, `SseItem`, WHATWG decoding, reconnection, cancel |
 | [Web and platforms](doc/web_and_platforms.md) | VM, dart2js and dart2wasm differences, and the tests that pin them |
 | [Security metadata](doc/security_metadata.md) | `OperationInfo`, `SecurityScheme`, writing an auth interceptor |
+| [Interceptors](../typed_openapi/doc/interceptors.md) | `ClientPipeline`, `onAttempt`, taps, retries, `respond`, `split`, decoding off the main isolate, recipes |
 
 ## What it does for you
 
@@ -94,9 +95,13 @@ cancel, a body that does not match the schema). A bug in your code - an
 - **One wire format for every transport.** The core encodes the path, the
   query, the headers and the body, and reads the response bytes, so a
   request is the same through any `ClientTransport`. The transport owns the
-  base URL, timeouts, retries, cookies and authorization; nothing is
-  retried by the core. `TransportRequest.operation` is the `OperationInfo`
-  of the call, for interceptors and logs.
+  base URL, timeouts and cookies. `TransportRequest.operation` is the
+  `OperationInfo` of the call, for transport interceptors and logs.
+- **A pipeline of interceptors.** `ClientPipeline` runs each call through
+  `Interceptor`s (auth, retries, taps that see the bytes, answers without
+  the network) before the transport; nothing is retried unless an
+  interceptor sends the call again. A large JSON body is decoded off the
+  main isolate.
 - **Strict decoding with paths.** A wrong type, a missing property or a bad
   date-time is a `DecodeError` carrying the JSON pointer of the first
   mismatch, never the value.

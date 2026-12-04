@@ -5,8 +5,7 @@
 import 'package:typed_openapi_client/typed_openapi_client.dart'
     show
         CallOptions,
-        ClientSender,
-        ClientTransport,
+        ClientPipeline,
         JsonReader,
         OperationInfo,
         OperationRequest,
@@ -20,14 +19,10 @@ import '../models/thread.dart';
 
 /// The operations of the `ThreadsApi` group.
 class ThreadsApi {
-  /// Sends the requests through [transport]. The options of each call win over
-  /// [defaults], field by field.
-  ThreadsApi(
-    ClientTransport transport, {
-    CallOptions defaults = const CallOptions(),
-  }) : _sender = ClientSender(transport, defaults: defaults);
+  /// Sends the requests through [pipeline].
+  ThreadsApi(ClientPipeline pipeline) : _pipeline = pipeline;
 
-  final ClientSender _sender;
+  final ClientPipeline _pipeline;
 
   static const _tailLog = OperationInfo(
     operationId: 'tailLog',
@@ -50,7 +45,7 @@ class ThreadsApi {
   /// `GET /log` (`tailLog`).
   Future<Result<Stream<SseItem<String>>, Never>> tailLog({
     CallOptions? call,
-  }) => _sender.openEvents(
+  }) => _pipeline.openEvents(
     OperationRequest(
       _tailLog,
       streamStatuses: {200},
@@ -73,7 +68,7 @@ class ThreadsApi {
   Future<Result<Stream<SseItem<Thread>>, Problem>> watchThread({
     required String threadId,
     CallOptions? call,
-  }) => _sender.openEvents(
+  }) => _pipeline.openEvents(
     OperationRequest(
       _watchThread,
       path: [PathParameter('threadId', threadId)],

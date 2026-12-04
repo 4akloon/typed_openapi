@@ -11,10 +11,16 @@ import 'type_claims.dart';
 final class RootNames {
   /// Creates the namer; it claims the class with [_claims].
   RootNames(this._context, this._claims)
-    : members = NameScope(
-        reserved: {...DartNames.reservedWords, ...DartNames.objectMembers},
-        reservedSuffix: '_',
-      )..reserve('defaults');
+    : members =
+          NameScope(
+              reserved: {
+                ...DartNames.reservedWords,
+                ...DartNames.objectMembers,
+              },
+              reservedSuffix: '_',
+            )
+            ..reserve('defaults')
+            ..reserve('pipeline');
 
   static const _names = DartNames();
 

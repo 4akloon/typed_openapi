@@ -117,7 +117,7 @@ union — `sealed`.
 містить кореневий клас:
 
 ```dart
-final client = PetstoreClient(DioTransport(dio)); // naming.client його перейменовує
+final client = PetstoreClient.withTransport(DioTransport(dio)); // naming.client його перейменовує
 switch (await client.pets.getPet(petId: 1)) {
   case Success(:final data):
     print(data.name);
@@ -161,8 +161,9 @@ switch (await client.pets.getPet(petId: 1)) {
   Перепідключення вимкнене: GET перепідключається, коли передаєш
   `CallOptions(sse: SseOptions(reconnect: true))` або з `sse: {reconnect:
   true}` у конфігу, надсилає `Last-Event-ID` і сповіщає кожну спробу через
-  `SseReconnecting`; затримка — `retry` сервера, інакше 1 с, подвоюється до
-  30 с (`retry` сервера понад 30 с зберігається), 5 спроб, які
+  `SseReconnecting` (а відкриту спробу через `SseReconnected`); затримка —
+  `retry` сервера, інакше 1 с, подвоюється до 30 с (`retry` сервера понад
+  30 с зберігається), 5 спроб, які
   лічаться заново після повідомлення. POST перепідключається лише тоді, коли
   override `sse.reconnect` його операції це вмикає. У вебі підключи до свого Dio
   адаптер на fetch: стандартний не вміє потоків.

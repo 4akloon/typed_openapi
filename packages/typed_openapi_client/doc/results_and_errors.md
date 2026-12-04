@@ -17,7 +17,7 @@ Future<Result<Pet, ApiError>> getPet({
   required int petId,
   List<String>? fields,
   CallOptions? call,
-}) => _sender.send(
+}) => _pipeline.send(
   OperationRequest(
     _getPet,
     path: [PathParameter('petId', petId)],
@@ -44,14 +44,16 @@ the documented errors (`Never` when there are none).
 | Variant | When | Carries |
 | --- | --- | --- |
 | `Success<T, E>` | A documented 2xx status whose body decoded | `data`, `statusCode`, `headers` |
-| `HttpError<T, E>` | A documented error status (4xx, 5xx or `default`) whose body decoded as `E` | `body`, `statusCode`, `headers` |
-| `UndocumentedStatus<T, E>` | A status the operation does not document | `statusCode`, `rawBody`, `headers` |
-| `DecodeError<T, E>` | A body that does not match the schema, is not valid JSON, or is rejected by a decoder | `error` (a `JsonDecodeException`), `statusCode`, `rawBody`, `headers` |
+| `HttpError<T, E>` | A documented error status (4xx, 5xx or `default`) whose body decoded as `E` | `body`, `statusCode`, `headers`, `rawBody`, `request` |
+| `UndocumentedStatus<T, E>` | A status the operation does not document | `statusCode`, `rawBody`, `headers`, `request` |
+| `DecodeError<T, E>` | A body that does not match the schema, is not valid JSON, or is rejected by a decoder | `error` (a `JsonDecodeException`), `statusCode`, `rawBody`, `headers`, `request` |
 | `TransportError<T, E>` | No complete response: timeout, connection or certificate problem, any other transport failure | `exception` (a `TransportException`), `stackTrace` |
 | `Cancelled<T, E>` | The caller cancelled the request | `exception` (a `TransportException` of kind `cancelled`), `stackTrace` |
 
-Header maps use lower-case names and `List<String>` values. `HttpError` and
-`Success` never hold a raw body; `UndocumentedStatus` and `DecodeError` do.
+Header maps use lower-case names and `List<String>` values. `Success` never
+holds a raw body; `HttpError`, `UndocumentedStatus` and `DecodeError` do, and
+carry `request` (a `RequestMeta`: the operation, the method and the target,
+the real path and query as sent, which is the app's to log or not).
 
 Real output of each outcome from the generated `getPet`, produced with an
 in-memory Dio adapter through `DioTransport` (`describe` is a `switch` over the six variants):
@@ -62,7 +64,7 @@ in-memory Dio adapter through `DioTransport` (`describe` is a `switch` over the 
 404 wrong body    -> DecodeError status=404 pointer="/code" expected a required property, got no value rawBody={message: x}
 500               -> UndocumentedStatus 500 rawBody={oops: true}
 200 wrong type    -> DecodeError status=200 pointer="/id" expected an integer, got a string rawBody={id: one, name: Rex}
-200 not json      -> DecodeError status=200 pointer="" expected a JSON body, got text that is not JSON rawBody=<html>
+200 not json      -> DecodeError status=200 pointer="" expected a JSON body, got text that is not JSON rawBody=null
 200 text/plain    -> DecodeError status=200 pointer="" expected an object, got a string rawBody={"id":1,"name":"Rex"}
 timeout           -> TransportError timeout
 cancel            -> Cancelled
@@ -139,9 +141,11 @@ which may resolve it into a response of any status (see
 The client parses JSON itself, by the `Content-Type` of the response. When
 a body is not valid JSON, the `DecodeError` has the response's
 `statusCode`, `error.pointer == ""`, `error.message` is
-`expected a JSON body, got text that is not JSON`, and `rawBody` is the
-whole body text, on every platform. A request that does not read JSON (a
-text or binary operation) never gets this error.
+`expected a JSON body, got text that is not JSON`. For an error status
+`rawBody` is the whole body text, on every platform; a success is parsed
+as it arrives and never held whole, so its `rawBody` is `null`. A request
+that does not read JSON (a text or binary operation) never gets this
+error.
 
 ### `rawBody` is best effort
 

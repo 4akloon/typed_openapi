@@ -43,6 +43,7 @@ void main() {
     SseDecodeError() => 'decode error',
     SseReconnecting(:final attempt, :final delay) =>
       'reconnecting $attempt after ${delay.inMilliseconds}ms',
+    SseReconnected(:final attempt) => 'reconnected $attempt',
     SseDisconnected(cause: TransportException(:final kind)) =>
       'end ${kind.name}',
     SseDisconnected(cause: HttpError(:final statusCode)) =>
@@ -64,7 +65,7 @@ void main() {
       maxDelay: sse?.maxDelay ?? const Duration(seconds: 30),
       wait: (delay) async => waits?.add(delay),
     );
-    final result = await ClientSender(adapter).openEvents(
+    final result = await ClientPipeline(transport: adapter).openEvents(
       watch,
       (m) => m.data,
       decodeError,
@@ -166,6 +167,7 @@ void main() {
       [
         'event a #7',
         'reconnecting 1 after 1000ms',
+        'reconnected 1',
         'event b #7',
         'reconnecting 1 after 1000ms',
         'end closed',
@@ -231,7 +233,7 @@ void main() {
     () async {
       final token = CancelSignal();
       final adapter = _adapter([(_) => _stream('data: a\n\n')]);
-      final result = await ClientSender(adapter).openEvents(
+      final result = await ClientPipeline(transport: adapter).openEvents(
         watch,
         (m) => m.data,
         decodeError,
@@ -263,7 +265,7 @@ void main() {
   test('a listener that cancels during the wait stops the attempts', () async {
     final wait = Completer<void>();
     final adapter = _adapter([(_) => _stream('data: a\n\n')]);
-    final result = await ClientSender(adapter).openEvents(
+    final result = await ClientPipeline(transport: adapter).openEvents(
       watch,
       (m) => m.data,
       decodeError,
@@ -295,7 +297,7 @@ void main() {
         },
       ),
     ]);
-    final result = await ClientSender(adapter).openEvents(
+    final result = await ClientPipeline(transport: adapter).openEvents(
       watch,
       (m) => m.data,
       decodeError,

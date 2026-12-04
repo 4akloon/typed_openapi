@@ -36,7 +36,7 @@ Future<void> main() async {
   final adapter = Adapter();
   final dio = Dio(BaseOptions(baseUrl: 'https://values.example.com'))
     ..httpClientAdapter = adapter;
-  final api = ApiClient(DioTransport(dio)).defaultApi;
+  final api = ApiClient.withTransport(DioTransport(dio)).defaultApi;
 
   // A value that is not an object has no discriminator property: it is
   // picked by its JSON type, an integer before a number, and the first
@@ -58,7 +58,7 @@ Future<void> main() async {
 
   // A model decoded without its optional constants writes none of them; one
   // made in code writes them all, so the two are not equal.
-  final facets = optional.ApiClient(DioTransport(dio)).defaultApi;
+  final facets = optional.ApiClient.withTransport(DioTransport(dio)).defaultApi;
   adapter.answers.add(() => json(200, {'field': 'f'}));
   print('facet -> ${show(await facets.getFacet())}');
   for (final body in [

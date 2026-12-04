@@ -49,7 +49,7 @@ void main() {
         });
         final seen = <SseItem<String>>[];
         unawaited(
-          ClientSender(transport)
+          ClientPipeline(transport: transport)
               .openEvents<String, Never>(
                 watch,
                 (m) => m.data,
@@ -154,23 +154,24 @@ void main() {
       }
       throw const TransportException(.cancelled, 'gone');
     });
-    final result = await ClientSender(transport).openEvents<String, Never>(
-      watch,
-      (m) => m.data,
-      (r) => r.undocumented(),
-      call: CallOptions(
-        cancel: cancel,
-        sse: SseOptions(
-          reconnect: true,
-          wait: (_) async {},
-          retryWhen: (_) {
-            asked++;
-            return true;
-          },
-        ),
-      ),
-      reconnection: SseReconnection.on,
-    );
+    final result = await ClientPipeline(transport: transport)
+        .openEvents<String, Never>(
+          watch,
+          (m) => m.data,
+          (r) => r.undocumented(),
+          call: CallOptions(
+            cancel: cancel,
+            sse: SseOptions(
+              reconnect: true,
+              wait: (_) async {},
+              retryWhen: (_) {
+                asked++;
+                return true;
+              },
+            ),
+          ),
+          reconnection: SseReconnection.on,
+        );
     final items = await (result as Success<Stream<SseItem<String>>, Never>).data
         .toList();
     expect(items.last, isA<SseDisconnected<String>>());

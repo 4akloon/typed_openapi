@@ -35,7 +35,7 @@ void main() {
       Result<Object?, Object?>? result;
       // No wait override: the default CancellableWait runs.
       unawaited(
-        ClientSender(transport)
+        ClientPipeline(transport: transport)
             .openEvents<String, String>(
               WatchOpening.get,
               (m) => m.data,

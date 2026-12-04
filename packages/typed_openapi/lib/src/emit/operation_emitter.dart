@@ -12,7 +12,7 @@ import 'type_codec.dart';
 
 /// Writes the class of a [GroupIr] (decisions 1–3, 5–10 of M9): a plain
 /// class, so `implements` mocks it (R10.7), with a method per operation that
-/// builds an `OperationRequest` and sends it through `ClientSender`;
+/// builds an `OperationRequest` and sends it through `ClientPipeline`;
 /// then the sealed types of the operations' statuses and the classes of
 /// their multipart parts. [RequestWriter] writes the request,
 /// [DecoderWriter] the decoder, [StatusTypeEmitter] and [PartsEmitter] the
@@ -43,22 +43,23 @@ final class OperationEmitter {
     final name = group.name;
     _codec.imports
       ..fromRuntime('CallOptions')
-      ..fromRuntime('ClientSender')
-      ..fromRuntime('ClientTransport');
+      ..fromRuntime('ClientPipeline');
     final members = _privateNames(group);
     out.prose('The operations of the `${_code.docSpan(name)}` group.');
     out.block('class $name', () {
+      out.prose('Sends the requests through [pipeline].');
+      final constructor =
+          '$name(ClientPipeline pipeline) : _pipeline = pipeline;';
+      if (out.indent.length + constructor.length <= out.width) {
+        out.line(constructor);
+      } else {
+        out
+          ..line('$name(ClientPipeline pipeline)')
+          ..line('  : _pipeline = pipeline;');
+      }
       out
-        ..prose(
-          'Sends the requests through [transport]. The options of each '
-          'call win over [defaults], field by field.',
-        )
-        ..line('$name(')
-        ..line('  ClientTransport transport, {')
-        ..line('  CallOptions defaults = const CallOptions(),')
-        ..line('}) : _sender = ClientSender(transport, defaults: defaults);')
         ..line()
-        ..line('final ClientSender _sender;');
+        ..line('final ClientPipeline _pipeline;');
       for (final (operation, info, _) in members) {
         out.line();
         _info.write(out, operation, info);
@@ -98,10 +99,10 @@ final class OperationEmitter {
 
   /// The private members of [group]'s class: an `OperationInfo` and a
   /// decoder per operation, named apart from each other and from the
-  /// sender.
+  /// pipeline.
   static List<(OperationIr, String, String)> _privateNames(GroupIr group) {
     final private = NameScope(reserved: const {}, reservedSuffix: '')
-      ..reserve('_sender');
+      ..reserve('_pipeline');
     return [
       for (final operation in group.operations)
         (
@@ -132,8 +133,8 @@ final class OperationEmitter {
       '${operation.name}({',
       _arguments(operation),
       operation.events == null
-          ? '}) => _sender.send('
-          : '}) => _sender.openEvents(',
+          ? '}) => _pipeline.send('
+          : '}) => _pipeline.openEvents(',
     );
     out.indented(() => _send(out, operation, info, decoder));
     out.line(');');
@@ -159,7 +160,7 @@ final class OperationEmitter {
     'CallOptions? call',
   ];
 
-  /// The arguments of `_sender.send`: the request, the decoder and `call`.
+  /// The arguments of `_pipeline.send`: the request, the decoder and `call`.
   void _send(
     DartWriter out,
     OperationIr operation,

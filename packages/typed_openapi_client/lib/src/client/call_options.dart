@@ -12,7 +12,7 @@ import '../transport/cancel_signal.dart';
 /// requests belong to the transport; an event stream retries its opening and
 /// its reconnections itself (see [SseOptions]).
 ///
-/// A client can hold default options (`ClientSender.defaults`); each call's
+/// A client can hold default options (`ClientPipeline.defaults`); each call's
 /// options are merged over them with [merge]: a value the call sets wins,
 /// one it leaves unset falls back to the default.
 final class CallOptions {
@@ -29,7 +29,7 @@ final class CallOptions {
   /// Cancels the call; the operation then returns `Cancelled`, and an event
   /// stream ends with `SseDisconnected`.
   ///
-  /// As a client's default (`ClientSender.defaults`) the signal is scoped to
+  /// As a client's default (`ClientPipeline.defaults`) the signal is scoped to
   /// the client's lifetime: each call and stream adds a listener to it that
   /// stays until the signal fires, and once it has fired every later call
   /// of the client returns `Cancelled`, since a signal stays cancelled.
@@ -40,7 +40,7 @@ final class CallOptions {
 
   /// Headers added to the request; a call's win over the headers the
   /// operation sends for its header parameters, case-insensitively, while a
-  /// client's defaults (`ClientSender.defaults`) go under them. A value that
+  /// client's defaults (`ClientPipeline.defaults`) go under them. A value that
   /// is a list is sent as one value per item; a `null` value is not sent. The
   /// one exception is `Content-Type`: the operation's own content type
   /// (`OperationRequest.contentType`, set for a request body) wins over a
@@ -77,7 +77,7 @@ final class CallOptions {
   ///   combined. A default signal is scoped to the client's lifetime (see
   ///   [cancel]): once it fires, every later call returns `Cancelled`.
   /// - [headers]: the union; the call wins per name, case-insensitively,
-  ///   and keeps its own spelling. (`ClientSender` does not send this union:
+  ///   and keeps its own spelling. (`ClientPipeline` does not send this union:
   ///   it puts the default headers under the operation's and the call's
   ///   over them.) A `null` value in the call removes the
   ///   default header and stays in the map as written.

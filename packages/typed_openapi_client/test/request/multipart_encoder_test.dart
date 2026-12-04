@@ -168,4 +168,38 @@ void main() {
       throwsFormatException,
     );
   });
+
+  test('a multipart body gives the same bytes on a second listen', () async {
+    final body = const MultipartEncoder('b').encode(
+      MultipartBody([
+        const MultipartPart.value('note', 'hi'),
+        MultipartPart.file(
+          'file',
+          FileUpload.bytes(Uint8List.fromList([1, 2, 3]), filename: 'a'),
+        ),
+      ]),
+    );
+    final stream = body.read();
+    final first = await stream.expand((chunk) => chunk).toList();
+    final second = await stream.expand((chunk) => chunk).toList();
+    expect(second, first);
+    expect(first, hasLength(body.length));
+  });
+
+  test(
+    'a second listen of a body with a stream part fails with its StateError',
+    () async {
+      final body = const MultipartEncoder('b').encode(
+        MultipartBody([
+          MultipartPart.file(
+            'file',
+            FileUpload.stream(Stream.value([1, 2]), length: 2),
+          ),
+        ]),
+      );
+      final stream = body.read();
+      await stream.drain<void>();
+      await expectLater(stream.drain<void>(), throwsStateError);
+    },
+  );
 }

@@ -6,7 +6,6 @@ library;
 export 'package:meta/meta.dart' show immutable;
 
 export 'src/client/call_options.dart' show CallOptions;
-export 'src/client/client_sender.dart' show ClientSender;
 export 'src/json/json_decode_exception.dart' show JsonDecodeException;
 export 'src/json/json_reader.dart' show JsonReader;
 export 'src/json/json_value.dart' show JsonValue;
@@ -21,12 +20,21 @@ export 'src/params/parameters.dart'
         PathStyle,
         QueryParameter,
         QueryStyle;
+export 'src/pipeline/body_observer.dart' show BodyObserver, ResponseHead;
+export 'src/pipeline/call_outcome.dart' show CallOutcome;
+export 'src/pipeline/call_request.dart' show CallRequest;
+export 'src/pipeline/client_pipeline.dart' show ClientPipeline;
+export 'src/pipeline/exchange.dart' show Exchange;
+export 'src/pipeline/interceptor.dart' show Interceptor;
+export 'src/pipeline/next.dart' show Next;
 export 'src/request/file_upload.dart' show FileUpload;
 export 'src/request/form_body.dart' show FormBody, FormEncoding;
+export 'src/request/json_body.dart' show JsonBody;
 export 'src/request/multipart_body.dart' show MultipartBody, MultipartPart;
 export 'src/request/operation_info.dart' show OperationInfo;
 export 'src/request/operation_request.dart' show OperationRequest, ResponseKind;
 export 'src/request/raw_response.dart' show RawResponse;
+export 'src/request/request_meta.dart' show RequestMeta;
 export 'src/request/security.dart'
     show SecurityLocation, SecurityScheme, SecuritySchemeType, SecurityUse;
 export 'src/result/result.dart'
@@ -43,12 +51,19 @@ export 'src/sse/sse_cooldown.dart' show SseCooldown;
 export 'src/sse/sse_decoder.dart' show SseDecoder;
 export 'src/sse/sse_event_ignored.dart' show SseEventIgnored;
 export 'src/sse/sse_item.dart'
-    show SseDecodeError, SseDisconnected, SseEvent, SseItem, SseReconnecting;
+    show
+        SseDecodeError,
+        SseDisconnected,
+        SseEvent,
+        SseItem,
+        SseReconnected,
+        SseReconnecting;
 export 'src/sse/sse_item_decoder.dart' show SseItemDecoder;
 export 'src/sse/sse_message.dart' show SseMessage;
 export 'src/sse/sse_options.dart' show SseOptions, SseReconnection;
 export 'src/sse/sse_retry.dart' show SseRetry;
 export 'src/sse/sse_trace.dart' show SseTrace, SseTraceKind;
+export 'src/sse/sse_wake.dart' show SseWake;
 export 'src/transport/cancel_signal.dart' show CancelSignal;
 export 'src/transport/client_transport.dart' show ClientTransport;
 export 'src/transport/transport_exception.dart'

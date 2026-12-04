@@ -32,6 +32,8 @@ Future<void> main() async {
             print('bad event: $error');
           case SseReconnecting(:final attempt, :final delay):
             print('reconnecting #$attempt in $delay');
+          case SseReconnected(:final attempt):
+            print('reconnected on attempt #$attempt');
           case SseDisconnected(:final cause, :final lastEventId):
             print('closed ($cause), last id "$lastEventId"');
         }
@@ -51,6 +53,7 @@ The method first returns a `Result`: a status the spec does not list as a stream
 | `SseEvent<T>` | An event whose data decoded as `T`. It also has `event` (the name, `message` by default), `id` (the stream's last event id so far) and `retry`. |
 | `SseDecodeError<T>` | One event whose data did not match its schema. `error` says where; `message` is the event as received. The stream goes on. |
 | `SseReconnecting<T>` | The connection ended and a new attempt starts after `delay`. |
+| `SseReconnected<T>` | The attempt `attempt` opened; the new connection's items follow. |
 | `SseDisconnected<T>` | Always the last item: the server closed the stream (`cause` is `null`) or it failed. It carries `lastEventId`, `retry` and `receivedMessage`. |
 
 The stream never emits errors; problems are items. The full runtime behaviour (WHATWG parsing, `Last-Event-ID`, backoff, cancellation, web adapters) is in the runtime guide, [SSE](https://github.com/4akloon/typed_openapi/blob/main/packages/typed_openapi_client/doc/sse.md). For a stream that runs for hours it also documents the idle and handshake timeouts, unbounded reconnection with jitter and a cooldown, and the `onTrace` hook ([Long-lived streams](https://github.com/4akloon/typed_openapi/blob/main/packages/typed_openapi_client/doc/sse.md#long-lived-streams), [Tracing](https://github.com/4akloon/typed_openapi/blob/main/packages/typed_openapi_client/doc/sse.md#tracing)); all are options of `CallOptions.sse`, so the generated methods do not change. On the web, the default Dio adapter delivers the body only when the connection closes, so use a streaming adapter there.
@@ -98,7 +101,7 @@ info TOA663 event-stream-method-added: This operation returns a body or an event
 /// `GET /bytes` (`download`).
 Future<Result<Uint8List, Never>> download({
   CallOptions? call,
-}) => _sender.send(
+}) => _pipeline.send(
   OperationRequest(
     _download,
     responseKind: .bytes,
@@ -113,7 +116,7 @@ Future<Result<Uint8List, Never>> download({
 /// `GET /bytes` (`download`).
 Future<Result<Stream<SseItem<String>>, Never>> downloadEvents({
   CallOptions? call,
-}) => _sender.openEvents(
+}) => _pipeline.openEvents(
   OperationRequest(
     _downloadEvents,
     streamStatuses: {200},
@@ -157,7 +160,7 @@ info TOA651 media-types-dropped: sse.method: only returns the events of the resp
 Future<Result<Stream<SseItem<Delta>>, Problem>> chat({
   required Prompt body,
   CallOptions? call,
-}) => _sender.openEvents(
+}) => _pipeline.openEvents(
   OperationRequest(
     _chat,
     body: body.toJson(),
@@ -286,7 +289,7 @@ Because of that last variant, `switch (item.data)` over the union stays exhausti
 
 ## Reconnection
 
-The generator decides, per method, whether and how the stream reconnects after the connection ends. The runtime does the work: it sends `Last-Event-ID`, waits the server's `retry` (or 1 s, doubling to 30 s), reports `SseReconnecting` before each attempt, and gives up after 5 attempts in a row without a message. All of this is tunable per call with `CallOptions(sse: SseOptions(...))`; see the runtime guide.
+The generator decides, per method, whether and how the stream reconnects after the connection ends. The runtime does the work: it sends `Last-Event-ID`, waits the server's `retry` (or 1 s, doubling to 30 s), reports `SseReconnecting` before each attempt and `SseReconnected` once one opens, and gives up after 5 attempts in a row without a message. All of this is tunable per call with `CallOptions(sse: SseOptions(...))`; see the runtime guide.
 
 | Operation | `reconnection:` argument | Behaviour |
 | --- | --- | --- |
@@ -306,7 +309,7 @@ info TOA665 event-stream-reconnect-off: sse.reconnect in the config applies to G
   fix: Enable it for this operation if the request can be repeated. Override: ...
 ```
 
-Options you give every stream (reconnection, jitter, timeouts, `onTrace`) go once into the constructor of the client, `PetstoreClient(transport, defaults: CallOptions(sse: SseOptions(...)))`; a call's own options win field by field. A GET stream that reconnects also retries its opening on transient failures (408, 429, most 5xx, a refused or timed-out connection), and a `Retry-After` header lengthens the wait. A stream whose reconnection is `.off` is never retried. See the runtime guide, "Defaults for every call" and "Retrying the opening".
+Options you give every stream (reconnection, jitter, timeouts, `onTrace`) go once into the constructor of the client, `PetstoreClient.withTransport(transport, defaults: CallOptions(sse: SseOptions(...)))`; a call's own options win field by field. A GET stream that reconnects also retries its opening on transient failures (408, 429, most 5xx, a refused or timed-out connection), and a `Retry-After` header lengthens the wait. A stream whose reconnection is `.off` is never retried. See the runtime guide, "Defaults for every call" and "Retrying the opening".
 
 A listener cancel, a final error status (the `Failure` is the stream's `cause`) and a `204` end the stream instead of reconnecting. A transient error status (408, 429, 5xx except 501 and 505) is retried; see `SseRetry` and `retryWhen` in the runtime guide.
 

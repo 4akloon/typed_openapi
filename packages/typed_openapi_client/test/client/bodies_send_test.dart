@@ -16,8 +16,8 @@ void main() {
   Result<void, Never> decodeVoid(RawResponse r) =>
       r.statusCode == 204 ? r.success(null) : r.undocumented();
 
-  (ClientSender, FakeTransport) senderFor(FakeTransport adapter) => (
-    ClientSender(adapter),
+  (ClientPipeline, FakeTransport) senderFor(FakeTransport adapter) => (
+    ClientPipeline(transport: adapter),
     adapter,
   );
 
@@ -159,7 +159,9 @@ void main() {
   });
 
   test('a binary operation decodes a JSON error body', () async {
-    final sender = ClientSender(FakeTransport.json(404, {'code': 'gone'}));
+    final sender = ClientPipeline(
+      transport: FakeTransport.json(404, {'code': 'gone'}),
+    );
     Result<Uint8List, Object?> decode(RawResponse r) => switch (r.statusCode) {
       200 => r.success(r.bytes),
       404 => r.error(JsonReader.asObject(r.parsedJson)['code']),

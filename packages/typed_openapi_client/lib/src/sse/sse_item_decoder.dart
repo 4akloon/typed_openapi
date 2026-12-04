@@ -29,6 +29,7 @@ final class SseItemDecoder<T>
     this.onComment,
     this.lastEventId = '',
     this.retry,
+    this.maxEventLength,
   });
 
   /// Reads the data of one event.
@@ -52,6 +53,10 @@ final class SseItemDecoder<T>
 
   /// The reconnection time before the stream starts.
   final Duration? retry;
+
+  /// The most characters one event may hold, or null for no cap; a longer
+  /// event is an [SseDecodeError] (see `SseOptions.maxEventLength`).
+  final int? maxEventLength;
 
   @override
   Stream<SseItem<T>> bind(Stream<List<int>> stream) =>
@@ -116,6 +121,7 @@ final class _Decoding<T> {
               lastEventId: _owner.lastEventId,
               retry: _owner.retry,
               onComment: _owner.onComment,
+              maxEventLength: _owner.maxEventLength,
             )
             .bind(stream)
             .listen(
@@ -130,7 +136,19 @@ final class _Decoding<T> {
   void _onBlock(SseBlock block) {
     _lastId = block.lastEventId;
     _lastRetry = block.retry;
-    if (block.message case final message?) _onMessage(message);
+    if (block.message case final message?) {
+      block.isTooLarge ? _onTooLarge(message) : _onMessage(message);
+    }
+  }
+
+  void _onTooLarge(SseMessage message) {
+    _receivedMessage = true;
+    _owner.onMessage?.call(message);
+    final error = JsonDecodeException(
+      expected: 'an event of at most ${_owner.maxEventLength} characters',
+      actual: 'a longer event',
+    );
+    _items.add(SseDecodeError(error, message));
   }
 
   void _onMessage(SseMessage message) {

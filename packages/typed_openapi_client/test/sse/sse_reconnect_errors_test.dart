@@ -33,6 +33,7 @@ void main() {
     SseDecodeError() => 'decode error',
     SseReconnecting(:final attempt, :final delay) =>
       'reconnecting $attempt after ${delay.inMilliseconds}ms',
+    SseReconnected(:final attempt) => 'reconnected $attempt',
     SseDisconnected(:final cause) => 'end ${cause ?? 'closed'}',
   };
 
@@ -41,7 +42,7 @@ void main() {
     FakeTransport adapter, {
     SseOptions options = const SseOptions(reconnect: true),
   }) async {
-    final result = await ClientSender(adapter).openEvents(
+    final result = await ClientPipeline(transport: adapter).openEvents(
       watch,
       (m) => m.data,
       decodeError,
@@ -164,6 +165,7 @@ void main() {
     expect((await stream.toList()).map(describe), [
       'event a #ідентифікатор',
       'reconnecting 1 after 1000ms',
+      'reconnected 1',
       'event b #ідентифікатор',
       'reconnecting 1 after 1000ms',
       'end closed',

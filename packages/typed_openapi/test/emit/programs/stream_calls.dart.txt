@@ -65,6 +65,7 @@ String describe<T>(SseItem<T> item) => switch (item) {
   SseDecodeError(:final error) => 'decode error ${error.pointer}',
   SseReconnecting(:final attempt, :final delay) =>
     'reconnecting $attempt after ${delay.inMilliseconds}ms',
+  SseReconnected(:final attempt) => 'reconnected $attempt',
   SseDisconnected(cause: TransportException(:final kind)) => 'end ${kind.name}',
   SseDisconnected(cause: HttpError(:final statusCode)) => 'end http $statusCode',
   SseDisconnected(:final cause) => 'end ${cause ?? 'closed'}',
@@ -85,7 +86,7 @@ Future<void> printAll<T, E>(Result<Stream<SseItem<T>>, E> result) async {
 }
 
 ApiClient client(Adapter adapter) =>
-    ApiClient(DioTransport(Dio(BaseOptions(baseUrl: 'https://chat.example.com'))
+    ApiClient.withTransport(DioTransport(Dio(BaseOptions(baseUrl: 'https://chat.example.com'))
       ..httpClientAdapter = adapter));
 
 Future<void> main() async {
@@ -251,7 +252,7 @@ Future<void> main() async {
   // The overrides: an unknown event dropped, events by name, a reconnect
   // by default, only the stream method.
   print('overridden');
-  overridden.ApiClient other(Adapter adapter) => overridden.ApiClient(
+  overridden.ApiClient other(Adapter adapter) => overridden.ApiClient.withTransport(
     DioTransport(Dio(BaseOptions(baseUrl: 'https://chat.example.com'))
       ..httpClientAdapter = adapter),
   );
@@ -301,7 +302,7 @@ Future<void> main() async {
     (_) => events('data: {"id": "t1"}\n\n'),
     (_) => events('', 204),
   ]);
-  final withDefaults = ApiClient(
+  final withDefaults = ApiClient.withTransport(
     DioTransport(Dio(BaseOptions(baseUrl: 'https://chat.example.com'))
       ..httpClientAdapter = adapter),
     defaults: CallOptions(

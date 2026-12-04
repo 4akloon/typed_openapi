@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import '../model/date.dart';
 import '../model/patch.dart';
 import 'json_decode_exception.dart';
+import 'json_integers.dart';
 import 'json_objects.dart';
 import 'json_value.dart';
 
@@ -211,13 +212,9 @@ final class JsonReader {
     _ => throw _mismatch('a boolean', value),
   };
 
-  /// A JSON integer. A double is rejected, even `1.0`: `jsonDecode` gives
-  /// an [int] for every integer literal small enough, so a double means the
-  /// server wrote a fraction, an exponent or a number too big for `int`.
-  static int asInt(Object? value) => switch (value) {
-    final int number => number,
-    _ => throw _mismatch('an integer', value),
-  };
+  /// A JSON integer, or a whole double within ±2^53 ([JsonIntegers.of]).
+  static int asInt(Object? value) =>
+      JsonIntegers.of(value) ?? (throw _mismatch('an integer', value));
 
   /// A finite JSON number as a [double]; an integer is widened.
   static double asDouble(Object? value) => asNumber(value).toDouble();

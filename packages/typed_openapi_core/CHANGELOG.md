@@ -1,3 +1,16 @@
+## 0.4.0 - Unreleased
+
+### Changed
+- `pipeline` is reserved among the root client's members, and the client's
+  new type names (`ClientPipeline`, `JsonBody`, `CallRequest`, `CallOutcome`,
+  `Interceptor`, `Exchange`, `Next`, `BodyObserver`, `ResponseHead`,
+  `RequestMeta`) are reserved for declarations.
+
+## 0.3.2 - Unreleased
+
+No changes; the version moves with the others (the four published packages
+share one version).
+
 ## 0.3.1
 
 ### Added

@@ -242,7 +242,7 @@ final dio = Dio(BaseOptions(baseUrl: 'https://api.example.com'))
   ..interceptors.add(
     SecurityInterceptor({'bearer': token, 'apiKey': apiKey, 'signature': sig}),
   );
-final client = VaultClient(DioTransport(dio));
+final client = VaultClient.withTransport(DioTransport(dio));
 ```
 
 The fake-adapter run printed these requests (secrets shortened):

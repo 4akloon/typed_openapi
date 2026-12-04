@@ -5,8 +5,7 @@
 import 'package:typed_openapi_client/typed_openapi_client.dart'
     show
         CallOptions,
-        ClientSender,
-        ClientTransport,
+        ClientPipeline,
         OperationInfo,
         OperationRequest,
         RawResponse,
@@ -16,14 +15,10 @@ import 'package:typed_openapi_client/typed_openapi_client.dart'
 
 /// The operations of the `DefaultApi` group.
 class DefaultApi {
-  /// Sends the requests through [transport]. The options of each call win over
-  /// [defaults], field by field.
-  DefaultApi(
-    ClientTransport transport, {
-    CallOptions defaults = const CallOptions(),
-  }) : _sender = ClientSender(transport, defaults: defaults);
+  /// Sends the requests through [pipeline].
+  DefaultApi(ClientPipeline pipeline) : _pipeline = pipeline;
 
-  final ClientSender _sender;
+  final ClientPipeline _pipeline;
 
   static const _health = OperationInfo(
     operationId: 'health',
@@ -37,7 +32,7 @@ class DefaultApi {
   );
 
   /// `GET /health` (`health`).
-  Future<Result<void, Never>> health({CallOptions? call}) => _sender.send(
+  Future<Result<void, Never>> health({CallOptions? call}) => _pipeline.send(
     OperationRequest(
       _health,
     ),

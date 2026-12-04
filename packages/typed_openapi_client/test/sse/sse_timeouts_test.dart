@@ -23,12 +23,13 @@ void main() {
     CancelSignal? cancel,
   }) {
     final items = <SseItem<String>>[];
-    final result = ClientSender(transport).openEvents<String, Never>(
-      request,
-      (m) => m.data,
-      (r) => r.undocumented(),
-      call: CallOptions(sse: sse, cancel: cancel),
-    );
+    final result = ClientPipeline(transport: transport)
+        .openEvents<String, Never>(
+          request,
+          (m) => m.data,
+          (r) => r.undocumented(),
+          call: CallOptions(sse: sse, cancel: cancel),
+        );
     unawaited(
       result.then((r) {
         if (r case Success(:final data)) data.listen(items.add);
@@ -125,7 +126,7 @@ void main() {
         final transport = ScriptedTransport([connection]);
         final items = <SseItem<String>>[];
         late StreamSubscription<SseItem<String>> subscription;
-        ClientSender(transport)
+        ClientPipeline(transport: transport)
             .openEvents<String, Never>(
               request,
               (m) => m.data,
@@ -177,7 +178,7 @@ void main() {
       fakeAsync((async) {
         final transport = ScriptedTransport([ScriptedConnection.open()]);
         late StreamSubscription<SseItem<String>> subscription;
-        ClientSender(transport)
+        ClientPipeline(transport: transport)
             .openEvents<String, Never>(
               request,
               (m) => m.data,

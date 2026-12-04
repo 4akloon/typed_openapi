@@ -65,7 +65,16 @@ final class MultipartEncoder {
     );
   }
 
-  Stream<List<int>> _write(List<_WirePart> parts) async* {
+  /// The body as a stream that writes the parts again on every listen, so a
+  /// retrying HTTP client can send it twice. A part read from a
+  /// `FileUpload.stream` still reads once: a second listen fails with that
+  /// stream's error.
+  Stream<List<int>> _write(List<_WirePart> parts) => Stream.multi(
+    (controller) =>
+        controller.addStream(_parts(parts)).whenComplete(controller.close),
+  );
+
+  Stream<List<int>> _parts(List<_WirePart> parts) async* {
     for (final part in parts) {
       yield utf8.encode('--$boundary\r\n${part.head}');
       if (part.bytes ?? part.file?.bytes case final bytes?) {

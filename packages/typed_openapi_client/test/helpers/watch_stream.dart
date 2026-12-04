@@ -27,28 +27,29 @@ final class WatchStream {
 
   /// The items of the stream, opened with reconnection on.
   Future<List<SseItem<String>>> items() async {
-    final result = await ClientSender(adapter).openEvents<String, Never>(
-      const OperationRequest(
-        OperationInfo(operationId: 'w', method: 'GET', pathTemplate: '/w'),
-        streamStatuses: {200, 204},
-      ),
-      (m) => switch (m.event) {
-        'ping' when ignorePings => throw const SseEventIgnored(),
-        'bad' => throw JsonDecodeException(
-          expected: 'a good event',
-          actual: 'a bad one',
-        ),
-        _ => m.data,
-      },
-      (r) => r.undocumented(),
-      call: CallOptions(
-        sse: SseOptions(
-          reconnect: true,
-          maxAttempts: maxAttempts,
-          wait: (delay) async => waits.add(delay),
-        ),
-      ),
-    );
+    final result = await ClientPipeline(transport: adapter)
+        .openEvents<String, Never>(
+          const OperationRequest(
+            OperationInfo(operationId: 'w', method: 'GET', pathTemplate: '/w'),
+            streamStatuses: {200, 204},
+          ),
+          (m) => switch (m.event) {
+            'ping' when ignorePings => throw const SseEventIgnored(),
+            'bad' => throw JsonDecodeException(
+              expected: 'a good event',
+              actual: 'a bad one',
+            ),
+            _ => m.data,
+          },
+          (r) => r.undocumented(),
+          call: CallOptions(
+            sse: SseOptions(
+              reconnect: true,
+              maxAttempts: maxAttempts,
+              wait: (delay) async => waits.add(delay),
+            ),
+          ),
+        );
     return (result as Success<Stream<SseItem<String>>, Never>).data.toList();
   }
 
