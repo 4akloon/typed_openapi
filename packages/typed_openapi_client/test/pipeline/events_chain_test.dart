@@ -37,6 +37,7 @@ String _describe(SseItem<String> item) => switch (item) {
   SseEvent(:final data) => 'event $data',
   SseDecodeError() => 'decode error',
   SseReconnecting(:final attempt) => 'reconnecting $attempt',
+  SseReconnected(:final attempt) => 'reconnected $attempt',
   SseDisconnected() => 'end',
 };
 
@@ -119,6 +120,7 @@ void main() {
     expect(items, [
       'event a',
       'reconnecting 1',
+      'reconnected 1',
       'event b',
       'reconnecting 1',
       'end',

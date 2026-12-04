@@ -205,6 +205,7 @@ requests 1
 success 200
   event message #7 Thread(id: t1, replies: [])
   reconnecting 1 after 1500ms
+  reconnected 1
   event message #7 Thread(id: t2, replies: null)
   reconnecting 1 after 1500ms
   end closed

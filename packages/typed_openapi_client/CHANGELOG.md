@@ -11,6 +11,9 @@
 - A JSON success is parsed as its bytes arrive and is never held whole, so
   the `DecodeError` of one that is not JSON has no `rawBody` (it was the
   text). An error status still keeps the text.
+- `SseItem` has a new case, `SseReconnected(attempt)`, emitted when a
+  reconnection opens, before the new connection's items: an exhaustive
+  `switch` over `SseItem` needs a case for it.
 
 ### Added
 - `Interceptor`, `Exchange`, `Next`, `CallRequest` and `CallOutcome`: an

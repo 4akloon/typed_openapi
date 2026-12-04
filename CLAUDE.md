@@ -1451,7 +1451,8 @@ like `test/helpers/pets_api.dart` (illustrative, not a contract);
   and blocks with only an `id:` or `retry:` are not messages, so such a
   connection is a failed attempt). `SseReconnector` (R12.5):
   `SseReconnecting(attempt, delay, cause)` before each attempt,
-  `Last-Event-ID`, the server's `retry` (also above the cap) or 1 s
+  `SseReconnected(attempt)` once one opens (before its items; none for the
+  first connection), `Last-Event-ID`, the server's `retry` (also above the cap) or 1 s
   doubling to 30 s, 5 attempts in a row without a message (a message resets
   the count: a stream of ignored heartbeats is not given up), all in
   `SseOptions` with an injectable `wait` (the default is a

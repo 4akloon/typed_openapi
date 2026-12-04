@@ -129,7 +129,7 @@ final class _Reconnection<T> {
       case SseDecodeError(:final message):
         _remember(message.id, message.retry);
         _out.add(item);
-      case SseReconnecting():
+      case SseReconnecting() || SseReconnected():
         _out.add(item);
       case SseDisconnected(cause: TransportException(kind: .cancelled)):
         _end(item);
@@ -189,11 +189,15 @@ final class _Reconnection<T> {
     if (_cancel case final cancel?) {
       return _end(_disconnected(cancel, cancel.stackTrace));
     }
-    _resume(await _owner.reopen((lastEventId: _lastEventId, retry: _retry)));
+    final result = await _owner.reopen((
+      lastEventId: _lastEventId,
+      retry: _retry,
+    ));
+    _resume(result, attempt);
   }
 
-  /// Goes on with the [result] of an attempt.
-  void _resume(Result<Stream<SseItem<T>>, Object?> result) {
+  /// Goes on with the [result] of the attempt [attempt].
+  void _resume(Result<Stream<SseItem<T>>, Object?> result, int attempt) {
     final isNoContent = switch (result) {
       Success(statusCode: 204) => true,
       _ => false,
@@ -206,6 +210,7 @@ final class _Reconnection<T> {
     }
     switch (result) {
       case Success(:final data):
+        _out.add(SseReconnected(attempt));
         _listen(data);
       case Cancelled(:final exception, :final stackTrace):
         _end(_disconnected(exception, stackTrace));

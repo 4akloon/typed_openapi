@@ -175,6 +175,7 @@ void main() {
                 SseEvent(:final data) => data.name,
                 SseDecodeError() => 'bad event',
                 SseReconnecting() => 'reconnecting',
+                SseReconnected(:final attempt) => 'reconnected $attempt',
                 SseDisconnected() => 'end',
               },
             )

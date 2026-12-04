@@ -34,6 +34,7 @@ void main() {
     SseDecodeError() => 'decode error',
     SseReconnecting(:final attempt, :final delay) =>
       'reconnecting $attempt after ${delay.inMilliseconds}ms',
+    SseReconnected(:final attempt) => 'reconnected $attempt',
     SseDisconnected(:final cause) => 'end ${cause ?? 'closed'}',
   };
 
@@ -132,7 +133,9 @@ void main() {
       expect(await items(stream), [
         'event a',
         'reconnecting 1 after 1000ms',
+        'reconnected 1',
         'reconnecting 2 after 2000ms',
+        'reconnected 2',
         'end closed',
       ]);
       expect(adapter.requests, hasLength(3));

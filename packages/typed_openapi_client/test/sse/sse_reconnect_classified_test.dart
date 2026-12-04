@@ -45,6 +45,7 @@ void main() {
     SseDecodeError() => 'decode error',
     SseReconnecting(:final attempt, :final delay) =>
       'reconnecting $attempt after ${delay.inMilliseconds}ms',
+    SseReconnected(:final attempt) => 'reconnected $attempt',
     SseDisconnected(cause: TransportException(:final kind)) => 'end $kind',
     SseDisconnected(:final cause) => 'end ${cause ?? 'closed'}',
   };
@@ -102,6 +103,7 @@ void main() {
       'event a #',
       'reconnecting 1 after 1000ms',
       'reconnecting 2 after 2000ms',
+      'reconnected 2',
       'event b #',
       'reconnecting 1 after 1000ms',
       'end closed',

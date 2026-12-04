@@ -71,13 +71,21 @@ final class EventCases {
           if (data != 'one') signal.cancel();
         case SseReconnecting():
           seen.add('reconnecting');
+        case SseReconnected():
+          seen.add('reconnected');
         case SseDisconnected(cause: TransportException(:final kind)):
           seen.add('end ${kind.name}');
         case _:
           seen.add('$item');
       }
     }
-    expect(seen, ['one', 'reconnecting', 'after 1', 'end cancelled']);
+    expect(seen, [
+      'one',
+      'reconnecting',
+      'reconnected',
+      'after 1',
+      'end cancelled',
+    ]);
   }
 
   /// The server writes a comment, then one event with an accented letter

@@ -65,6 +65,7 @@ String describe<T>(SseItem<T> item) => switch (item) {
   SseDecodeError(:final error) => 'decode error ${error.pointer}',
   SseReconnecting(:final attempt, :final delay) =>
     'reconnecting $attempt after ${delay.inMilliseconds}ms',
+  SseReconnected(:final attempt) => 'reconnected $attempt',
   SseDisconnected(cause: TransportException(:final kind)) => 'end ${kind.name}',
   SseDisconnected(cause: HttpError(:final statusCode)) => 'end http $statusCode',
   SseDisconnected(:final cause) => 'end ${cause ?? 'closed'}',

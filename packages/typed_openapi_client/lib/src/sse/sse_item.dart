@@ -3,8 +3,9 @@ import 'sse_message.dart';
 
 /// One item of an open event stream: an [SseEvent], an [SseDecodeError]
 /// for one event that did not decode (the stream goes on), an
-/// [SseReconnecting] before each reconnection attempt, or
-/// [SseDisconnected], always the last item. The stream never emits errors.
+/// [SseReconnecting] before each reconnection attempt, [SseReconnected]
+/// once an attempt opens, or [SseDisconnected], always the last item. The
+/// stream never emits errors.
 ///
 /// ```dart
 /// await for (final item in events) {
@@ -12,6 +13,7 @@ import 'sse_message.dart';
 ///     case SseEvent(:final data): show(data);
 ///     case SseDecodeError(:final error): log(error);
 ///     case SseReconnecting(:final attempt): showRetrying(attempt);
+///     case SseReconnected(): showConnected();
 ///     case SseDisconnected(): break;
 ///   }
 /// }
@@ -83,6 +85,20 @@ final class SseReconnecting<T> extends SseItem<T> {
   @override
   String toString() =>
       'SseReconnecting($attempt after $delay${cause == null ? '' : ': $cause'})';
+}
+
+/// A reconnection opened: the [SseReconnecting] of [attempt] got a stream
+/// status, and the items of the new connection follow. The first connection
+/// has none.
+final class SseReconnected<T> extends SseItem<T> {
+  /// Creates the item of the attempt [attempt] that opened.
+  const SseReconnected(this.attempt);
+
+  /// The number of the [SseReconnecting] this follows, from 1.
+  final int attempt;
+
+  @override
+  String toString() => 'SseReconnected($attempt)';
 }
 
 /// The end of the stream: the server closed it ([cause] is `null`) or the

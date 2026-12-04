@@ -74,6 +74,7 @@ void main() {
     SseEvent(:final data) => data.text,
     SseDecodeError(:final error) => 'error ${error.pointer}',
     SseReconnecting(:final attempt) => 'reconnecting $attempt',
+    SseReconnected(:final attempt) => 'reconnected $attempt',
     SseDisconnected(cause: final TransportException cause) =>
       'end ${cause.kind.name}',
     SseDisconnected(:final cause) => 'end ${cause ?? 'closed'}',
