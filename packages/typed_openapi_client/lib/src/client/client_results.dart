@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import '../json/json_decode_exception.dart';
 import '../request/raw_response.dart';
+import '../request/request_meta.dart';
 import '../result/result.dart';
 import '../transport/cancel_signal.dart';
 import '../transport/transport_exception.dart';
@@ -22,7 +23,13 @@ final class ClientResults {
     try {
       return decode(raw);
     } on JsonDecodeException catch (e) {
-      return decodeError(e, raw.statusCode, raw.body, raw.headers);
+      return decodeError(
+        e,
+        raw.statusCode,
+        raw.body,
+        raw.headers,
+        request: raw.request,
+      );
     } on FormatException catch (e) {
       // A user converter (R6.8) or `Date.parse` rejecting server data.
       return decodeError(
@@ -30,18 +37,20 @@ final class ClientResults {
         raw.statusCode,
         raw.body,
         raw.headers,
+        request: raw.request,
       );
     }
   }
 
-  /// The [DecodeError] of a body that did not read or decode; [body] is
-  /// kept, as text when it is bytes.
+  /// The [DecodeError] of a body that did not read or decode, answering
+  /// [request]; [body] is kept, as text when it is bytes.
   DecodeError<T, E> decodeError<T, E>(
     JsonDecodeException error,
     int statusCode,
     Object? body,
-    Map<String, List<String>> headers,
-  ) => DecodeError(
+    Map<String, List<String>> headers, {
+    RequestMeta? request,
+  }) => DecodeError(
     error,
     statusCode: statusCode,
     rawBody: switch (body) {
@@ -49,6 +58,7 @@ final class ClientResults {
       final other => other,
     },
     headers: headers,
+    request: request,
   );
 
   /// The failure of [exception]: [Cancelled] for a cancel, else

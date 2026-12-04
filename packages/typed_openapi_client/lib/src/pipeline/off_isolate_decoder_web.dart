@@ -22,5 +22,5 @@ final class OffIsolateDecoder {
     ResponseHead head,
     Result<T, E> Function(RawResponse response) decode,
     RequestMeta request,
-  ) => const JsonChunks().decode(body, head, decode);
+  ) => const JsonChunks().decode(body, head, decode, request);
 }

@@ -4,6 +4,7 @@ import '../json/json_decode_exception.dart';
 import '../request/operation_request.dart';
 import '../request/raw_response.dart';
 import '../request/replayable_body.dart';
+import '../request/request_meta.dart';
 import '../result/result.dart';
 import '../sse/idle_timeout.dart';
 import '../sse/sse_item.dart';
@@ -118,7 +119,12 @@ final class EventOpener {
     }
     event.tracer?.open(response.statusCode);
     if (!event.request.streamStatuses.contains(response.statusCode)) {
-      return _openFailed(response, event);
+      final request = RequestMeta(
+        operation: sent.operation,
+        method: sent.method,
+        target: sent.target,
+      );
+      return _openFailed(response, event, request);
     }
     return _events(response, event, signal, resume);
   }
@@ -165,6 +171,7 @@ final class EventOpener {
   Future<Result<Stream<SseItem<T>>, E>> _openFailed<T, E>(
     TransportResponse response,
     EventCall<T, E> event,
+    RequestMeta request,
   ) async {
     final Uint8List bytes;
     try {
@@ -188,6 +195,7 @@ final class EventOpener {
         response.statusCode,
         bytes,
         response.headers,
+        request: request,
       );
     }
     return _results.decode(
@@ -195,6 +203,7 @@ final class EventOpener {
         statusCode: response.statusCode,
         body: body,
         headers: response.headers,
+        request: request,
       ),
       event.decodeError,
     );

@@ -45,7 +45,7 @@ final class OffIsolateDecoder {
     try {
       isolate = await Isolate.spawn(
         _run<T, E>,
-        _DecodeJob<T, E>(replies.sendPort, head, decode),
+        _DecodeJob<T, E>(replies.sendPort, head, decode, request),
         onError: replies.sendPort,
         onExit: replies.sendPort,
         debugName: 'decode ${request.operation.operationId}',
@@ -105,7 +105,12 @@ final class OffIsolateDecoder {
         .map((data) => data.materialize().asUint8List());
     final Result<T, E> result;
     try {
-      result = await const JsonChunks().decode(body, job.head, job.decode);
+      result = await const JsonChunks().decode(
+        body,
+        job.head,
+        job.decode,
+        job.request,
+      );
     } on Exception catch (e, stackTrace) {
       Isolate.exit(job.replies, (e, '$stackTrace'));
     }
@@ -113,12 +118,13 @@ final class OffIsolateDecoder {
   }
 }
 
-/// What the decoding isolate gets: where to reply, the response head and
-/// the decoder.
+/// What the decoding isolate gets: where to reply, the response head, the
+/// decoder and the request it answers.
 final class _DecodeJob<T, E> {
-  const _DecodeJob(this.replies, this.head, this.decode);
+  const _DecodeJob(this.replies, this.head, this.decode, this.request);
 
   final SendPort replies;
   final ResponseHead head;
   final Result<T, E> Function(RawResponse response) decode;
+  final RequestMeta request;
 }

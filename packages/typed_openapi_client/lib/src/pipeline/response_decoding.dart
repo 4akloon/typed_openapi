@@ -61,12 +61,12 @@ final class ResponseDecoding {
     RequestMeta request,
   ) async {
     if (!_isStreamed(response, context.responseKind)) {
-      return _whole(response, await _readAll(body), context);
+      return _whole(response, await _readAll(body), context, request);
     }
     final head = ResponseHead(response.statusCode, response.headers);
     final length = ResponseReader.totalOf(response);
     if (length >= 0 && length < inlineDecodeLimit) {
-      return const JsonChunks().decode(body, head, context.decode);
+      return const JsonChunks().decode(body, head, context.decode, request);
     }
     return offIsolate.decode(_bytes(body), head, context.decode, request);
   }
@@ -75,13 +75,24 @@ final class ResponseDecoding {
     TransportResponse response,
     Uint8List bytes,
     CallContext<T, E> context,
+    RequestMeta request,
   ) {
     final RawResponse raw;
     try {
-      raw = ResponseReader.raw(response, bytes, context.responseKind);
+      raw = ResponseReader.raw(
+        response,
+        bytes,
+        context.responseKind,
+        request: request,
+      );
     } on JsonDecodeException catch (e) {
-      final status = response.statusCode;
-      return _results.decodeError(e, status, bytes, response.headers);
+      return _results.decodeError(
+        e,
+        response.statusCode,
+        bytes,
+        response.headers,
+        request: request,
+      );
     }
     return _results.decode(raw, context.decode);
   }

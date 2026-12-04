@@ -1,4 +1,5 @@
 import '../json/json_decode_exception.dart';
+import '../request/request_meta.dart';
 import '../transport/transport_exception.dart';
 
 /// The outcome of a generated operation: [Success] with the decoded body of
@@ -55,6 +56,8 @@ final class HttpError<T, E> extends Failure<T, E> {
     this.body, {
     required this.statusCode,
     this.headers = const {},
+    this.rawBody,
+    this.request,
   });
 
   /// The decoded error body.
@@ -65,6 +68,13 @@ final class HttpError<T, E> extends Failure<T, E> {
 
   /// The response headers, names in lower case.
   final Map<String, List<String>> headers;
+
+  /// The body before it was decoded: parsed JSON, text or bytes.
+  final Object? rawBody;
+
+  /// The request this answers: operation, method and target. Its target
+  /// holds the real path and query; logging it is the app's choice.
+  final RequestMeta? request;
 
   @override
   String toString() => 'HttpError($statusCode)';
@@ -78,6 +88,7 @@ final class UndocumentedStatus<T, E> extends Failure<T, E> {
     required this.statusCode,
     this.rawBody,
     this.headers = const {},
+    this.request,
   });
 
   /// The HTTP status code.
@@ -88,6 +99,10 @@ final class UndocumentedStatus<T, E> extends Failure<T, E> {
 
   /// The response headers, names in lower case.
   final Map<String, List<String>> headers;
+
+  /// The request this answers: operation, method and target. Its target
+  /// holds the real path and query; logging it is the app's choice.
+  final RequestMeta? request;
 
   @override
   String toString() => 'UndocumentedStatus($statusCode)';
@@ -104,6 +119,7 @@ final class DecodeError<T, E> extends Failure<T, E> {
     this.statusCode,
     this.rawBody,
     this.headers = const {},
+    this.request,
   });
 
   /// What did not match and where (JSON pointer, expected, actual).
@@ -114,11 +130,16 @@ final class DecodeError<T, E> extends Failure<T, E> {
   final int? statusCode;
 
   /// The body: the text of a JSON body that does not parse, else the value
-  /// the decoder was given.
+  /// the decoder was given; `null` for a JSON success that does not parse,
+  /// which is parsed as it arrives and never held whole.
   final Object? rawBody;
 
   /// The response headers, names in lower case.
   final Map<String, List<String>> headers;
+
+  /// The request this answers: operation, method and target. Its target
+  /// holds the real path and query; logging it is the app's choice.
+  final RequestMeta? request;
 
   @override
   String toString() => 'DecodeError(${statusCode ?? 'no status'}: $error)';

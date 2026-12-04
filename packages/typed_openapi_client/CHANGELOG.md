@@ -24,6 +24,10 @@
 - `JsonBody`, the JSON request body generated code passes: it keeps the
   model and is encoded again on every attempt.
 - `RequestMeta`, the operation, method and target of a request.
+  `HttpError`, `UndocumentedStatus` and `DecodeError` carry it as `request`,
+  and `HttpError` keeps the body before it was decoded as `rawBody`; the
+  generated decoders fill both through `RawResponse.error` and
+  `RawResponse.undocumented`, so the generated code does not change.
 - `ClientTransport.split(test, onTrue, onFalse)` sends each request through
   one of two transports, such as event streams through one that streams.
 

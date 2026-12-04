@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import '../json/json_decode_exception.dart';
 import '../request/operation_request.dart';
 import '../request/raw_response.dart';
+import '../request/request_meta.dart';
 import '../transport/transport_response.dart';
 import 'progress_counter.dart';
 
@@ -46,8 +47,9 @@ final class ResponseReader {
   static RawResponse raw(
     TransportResponse response,
     Uint8List bytes,
-    ResponseKind kind,
-  ) => RawResponse(
+    ResponseKind kind, {
+    RequestMeta? request,
+  }) => RawResponse(
     statusCode: response.statusCode,
     body: switch (kind) {
       .json => _json(bytes, response.headers),
@@ -55,6 +57,7 @@ final class ResponseReader {
       .bytes => bytes,
     },
     headers: response.headers,
+    request: request,
   );
 
   static Object? _json(Uint8List bytes, Map<String, List<String>> headers) {

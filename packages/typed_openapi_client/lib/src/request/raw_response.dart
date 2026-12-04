@@ -5,6 +5,7 @@ import '../json/json_decode_exception.dart';
 import '../json/json_reader.dart';
 import '../result/result.dart';
 import 'media_type_text.dart';
+import 'request_meta.dart';
 
 /// A response before decoding, independent of how it was received: what a
 /// generated decoder switches on.
@@ -22,6 +23,7 @@ final class RawResponse {
     required this.statusCode,
     this.body,
     this.headers = const {},
+    this.request,
   });
 
   /// The HTTP status code.
@@ -33,6 +35,9 @@ final class RawResponse {
 
   /// The response headers, names in lower case.
   final Map<String, List<String>> headers;
+
+  /// The request this answers, which [error] and [undocumented] keep.
+  final RequestMeta? request;
 
   /// The body as parsed JSON. Nothing is parsed or converted here: a server
   /// that answers a JSON operation with `text/plain` gives a [String], which
@@ -90,14 +95,20 @@ final class RawResponse {
       Success(data, statusCode: statusCode, headers: headers);
 
   /// A documented error with the decoded [body].
-  Result<T, E> error<T, E>(E body) =>
-      HttpError(body, statusCode: statusCode, headers: headers);
+  Result<T, E> error<T, E>(E body) => HttpError(
+    body,
+    statusCode: statusCode,
+    headers: headers,
+    rawBody: this.body,
+    request: request,
+  );
 
   /// A status the operation does not document; the body is kept as is.
   Result<T, E> undocumented<T, E>() => UndocumentedStatus(
     statusCode: statusCode,
     rawBody: body,
     headers: headers,
+    request: request,
   );
 
   /// Parses a body the HTTP client did not parse (an error body of a

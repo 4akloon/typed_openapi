@@ -44,14 +44,16 @@ the documented errors (`Never` when there are none).
 | Variant | When | Carries |
 | --- | --- | --- |
 | `Success<T, E>` | A documented 2xx status whose body decoded | `data`, `statusCode`, `headers` |
-| `HttpError<T, E>` | A documented error status (4xx, 5xx or `default`) whose body decoded as `E` | `body`, `statusCode`, `headers` |
-| `UndocumentedStatus<T, E>` | A status the operation does not document | `statusCode`, `rawBody`, `headers` |
-| `DecodeError<T, E>` | A body that does not match the schema, is not valid JSON, or is rejected by a decoder | `error` (a `JsonDecodeException`), `statusCode`, `rawBody`, `headers` |
+| `HttpError<T, E>` | A documented error status (4xx, 5xx or `default`) whose body decoded as `E` | `body`, `statusCode`, `headers`, `rawBody`, `request` |
+| `UndocumentedStatus<T, E>` | A status the operation does not document | `statusCode`, `rawBody`, `headers`, `request` |
+| `DecodeError<T, E>` | A body that does not match the schema, is not valid JSON, or is rejected by a decoder | `error` (a `JsonDecodeException`), `statusCode`, `rawBody`, `headers`, `request` |
 | `TransportError<T, E>` | No complete response: timeout, connection or certificate problem, any other transport failure | `exception` (a `TransportException`), `stackTrace` |
 | `Cancelled<T, E>` | The caller cancelled the request | `exception` (a `TransportException` of kind `cancelled`), `stackTrace` |
 
-Header maps use lower-case names and `List<String>` values. `HttpError` and
-`Success` never hold a raw body; `UndocumentedStatus` and `DecodeError` do.
+Header maps use lower-case names and `List<String>` values. `Success` never
+holds a raw body; `HttpError`, `UndocumentedStatus` and `DecodeError` do, and
+carry `request` (a `RequestMeta`: the operation, the method and the target,
+the real path and query as sent, which is the app's to log or not).
 
 Real output of each outcome from the generated `getPet`, produced with an
 in-memory Dio adapter through `DioTransport` (`describe` is a `switch` over the six variants):
