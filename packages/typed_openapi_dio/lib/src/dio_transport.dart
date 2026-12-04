@@ -14,7 +14,8 @@ import 'query_guard.dart';
 /// Dio reads every response as a stream; the client reads and decodes the
 /// bytes, so a `Transformer` or `responseDecoder` of the Dio is not used.
 /// An error status goes through Dio's `onError` interceptors first (a
-/// token refresh still works) and then reaches the client as a response.
+/// token refresh still works) and then reaches the client as a response,
+/// whatever an interceptor made its data (a parsed map, a string, `null`).
 final class DioTransport implements ClientTransport {
   /// Creates the transport over [dio]. [isWeb] tells whether the program
   /// runs in a browser (dart2js or dart2wasm); it is found out when not
@@ -70,7 +71,7 @@ final class DioTransport implements ClientTransport {
       );
     } on DioException catch (e, stackTrace) {
       if (e.response case final Response<Object?> response?
-          when response.data is ResponseBody) {
+          when e.type == .badResponse) {
         return DioResponses.of(response);
       }
       throw DioFailures.exception(e, stackTrace);
