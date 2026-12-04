@@ -1,3 +1,23 @@
+## 0.4.0 - Unreleased
+
+### Output changes
+- `typed_openapi.lock` is written in format 2, a line format: a line per
+  type and per member, the arguments of a method nested under it, the
+  values of enums in tables that equal enums share, and what can be derived
+  (a member's kind, a field's JSON key equal to its name, `required` when
+  false) left out. A lock is about a third of the size of format 1. A
+  format 1 lock (the JSON 0.3.x wrote) is still read, and the next
+  `generate` rewrites it as format 2 and counts no change; `--locked`
+  compares the API, not the text, so it passes with either format.
+  Generators before 0.4.0 cannot read format 2 (TOA835): upgrade the team
+  and CI together.
+- The lock keeps one documentation hash per type, folding the
+  documentation of its members, so `diff` names the type whose
+  documentation changed, not the member.
+- The manifest `.typed_openapi.json` records `typed_openapi 0.4.0` as the
+  generator: the first `generate` after the upgrade rewrites the manifest
+  of every client once, even when no file changes.
+
 ## 0.3.1
 
 ### Output changes

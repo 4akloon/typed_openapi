@@ -1,3 +1,8 @@
+## 0.4.0 - Unreleased
+
+No changes yet; the version moves with the others (the four published
+packages share one version).
+
 ## 0.3.1
 
 No changes; the version moves with the others (the four published packages

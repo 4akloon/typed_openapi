@@ -184,6 +184,6 @@
 
 | Lock | Format 1 | Format 2 |
 |---|---|---|
-| `everything.yaml` fixture | | |
-| Zeely pilot (10 operations) | 93 KB | |
+| `everything.yaml` fixture | 12,823 bytes | 3,915 bytes (114 lines) |
+| Zeely pilot (10 operations) | 93 KB | not re-measured (spec predicts about 29 KB) |
 | Whole core-api (spec measurement, simulated) | 3.61 MB | 1.17 MB |

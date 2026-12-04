@@ -1,3 +1,8 @@
+## 0.4.0 - Unreleased
+
+No changes yet; the version moves with `typed_openapi_client` 0.4.0 (the
+four published packages share one version).
+
 ## 0.3.1
 
 No changes; the version moves with `typed_openapi_client` 0.3.1 (the four
