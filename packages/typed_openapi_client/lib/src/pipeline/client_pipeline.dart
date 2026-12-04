@@ -16,7 +16,9 @@ import '../transport/transport_exception.dart';
 import 'call_context.dart';
 import 'chain.dart';
 import 'interceptor.dart';
+import 'off_isolate_decoder.dart';
 import 'outcome_cast.dart';
+import 'response_decoding.dart';
 import 'transport_terminal.dart';
 
 /// Sends an [OperationRequest] through [interceptors] and then a
@@ -53,7 +55,11 @@ final class ClientPipeline {
          BodyEncoder(boundary ?? _randomBoundary),
          defaultHeaders: defaults.headers,
        ),
-       _options = defaults.withoutHeaders();
+       _options = defaults.withoutHeaders(),
+       _decoding = ResponseDecoding(
+         inlineDecodeLimit: inlineDecodeLimit,
+         offIsolate: const OffIsolateDecoder(),
+       );
 
   /// The default of [inlineDecodeLimit]: 232 KiB, where decoding on the
   /// main isolate starts to hold it longer than handing the body to
@@ -77,6 +83,8 @@ final class ClientPipeline {
 
   final RequestBuilder _builder;
 
+  final ResponseDecoding _decoding;
+
   // The defaults but their headers, which the builder layers under the
   // operation's; merging a call into this keeps the call's headers alone.
   final CallOptions _options;
@@ -90,6 +98,7 @@ final class ClientPipeline {
     final merged = _options.merge(call);
     final context = CallContext<T, E>(
       builder: _builder,
+      decoding: _decoding,
       decode: decode,
       responseKind: request.responseKind,
       options: merged,

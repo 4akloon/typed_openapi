@@ -83,9 +83,10 @@ void main() {
 
   group('malformed JSON', () {
     // The client parses the bytes itself, so every compiler reports the
-    // same: the status and the text.
+    // same: the status, and no text, since a success is parsed as it
+    // arrives and never held whole.
     for (final body in ['{"id":', '<html>', '{"id": 7}x']) {
-      test('$body is a decode error with its status and text', () async {
+      test('$body is a decode error with its status', () async {
         final result = await send(
           FakeAdapter.text(200, body, 'application/json'),
         );
@@ -96,7 +97,7 @@ void main() {
           error.error.message,
           'expected a JSON body, got text that is not JSON',
         );
-        expect(error.rawBody, body);
+        expect(error.rawBody, isNull);
       });
     }
 

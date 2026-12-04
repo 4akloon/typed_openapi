@@ -1360,7 +1360,14 @@ like `test/helpers/pets_api.dart` (illustrative, not a contract);
   (`CallContext` counts them; a second one with a body that reads once is
   a `StateError`): the changes, the body encoded afresh, a progress count
   per attempt, the cancel check, the transport, the response read and
-  decoded. `OutcomeCast` gives the result back its operation's types (a
+  decoded. `ObserverSet` shows each attempt's bytes to the taps (a limit
+  per body, delivered in `Zone.runGuarded`, an `Exception` detaches the
+  observer). `ResponseDecoding` reads the body: text, bytes, an error
+  status and a body whose headers are not JSON whole (a `DecodeError`
+  keeps the text); a JSON success parsed as it arrives (`JsonChunks`),
+  inline below `inlineDecodeLimit` (a `Content-Length` under it) and by
+  `OffIsolateDecoder` otherwise, so its `DecodeError` has no raw body.
+  `OutcomeCast` gives the result back its operation's types (a
   `TransportError` or `Cancelled` is rebuilt, anything else is a
   `StateError`).
 - `client/` - `RequestBuilder` builds the `CallRequest` (`callRequest`:

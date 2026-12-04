@@ -8,6 +8,9 @@
 - A content type of a `FileUpload` or a multipart part that is not a media
   type is a `TransportError` of kind `other` whose cause is the
   `FormatException`; it was thrown by `send`. The request is still not sent.
+- A JSON success is parsed as its bytes arrive and is never held whole, so
+  the `DecodeError` of one that is not JSON has no `rawBody` (it was the
+  text). An error status still keeps the text.
 
 ### Added
 - `Interceptor`, `Exchange`, `Next`, `CallRequest` and `CallOutcome`: an

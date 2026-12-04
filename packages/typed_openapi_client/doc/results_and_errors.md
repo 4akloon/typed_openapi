@@ -62,7 +62,7 @@ in-memory Dio adapter through `DioTransport` (`describe` is a `switch` over the 
 404 wrong body    -> DecodeError status=404 pointer="/code" expected a required property, got no value rawBody={message: x}
 500               -> UndocumentedStatus 500 rawBody={oops: true}
 200 wrong type    -> DecodeError status=200 pointer="/id" expected an integer, got a string rawBody={id: one, name: Rex}
-200 not json      -> DecodeError status=200 pointer="" expected a JSON body, got text that is not JSON rawBody=<html>
+200 not json      -> DecodeError status=200 pointer="" expected a JSON body, got text that is not JSON rawBody=null
 200 text/plain    -> DecodeError status=200 pointer="" expected an object, got a string rawBody={"id":1,"name":"Rex"}
 timeout           -> TransportError timeout
 cancel            -> Cancelled
@@ -139,9 +139,11 @@ which may resolve it into a response of any status (see
 The client parses JSON itself, by the `Content-Type` of the response. When
 a body is not valid JSON, the `DecodeError` has the response's
 `statusCode`, `error.pointer == ""`, `error.message` is
-`expected a JSON body, got text that is not JSON`, and `rawBody` is the
-whole body text, on every platform. A request that does not read JSON (a
-text or binary operation) never gets this error.
+`expected a JSON body, got text that is not JSON`. For an error status
+`rawBody` is the whole body text, on every platform; a success is parsed
+as it arrives and never held whole, so its `rawBody` is `null`. A request
+that does not read JSON (a text or binary operation) never gets this
+error.
 
 ### `rawBody` is best effort
 

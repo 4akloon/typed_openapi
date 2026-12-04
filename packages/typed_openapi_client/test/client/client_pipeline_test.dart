@@ -134,7 +134,7 @@ void main() {
       error.error.message,
       'expected a JSON body, got text that is not JSON',
     );
-    expect(error.rawBody, '{"id": 7,');
+    expect(error.rawBody, isNull);
   });
 
   test('JSON sent as text/plain is not guessed', () async {

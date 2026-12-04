@@ -17,7 +17,9 @@ final class ResponseReader {
   /// one.
   final void Function(int count, int total)? onProgress;
 
-  /// [response] read to the end, the bytes counted for [onProgress].
+  /// [response] read to the end, the bytes counted for [onProgress]: the
+  /// error body of an event stream (the pipeline's `ResponseDecoding`
+  /// reads every other response).
   Future<Uint8List> readAll(TransportResponse response) async {
     final bytes = BytesBuilder(copy: false);
     await ProgressCounter(

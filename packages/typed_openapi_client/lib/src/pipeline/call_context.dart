@@ -3,6 +3,7 @@ import '../client/request_builder.dart';
 import '../request/operation_request.dart';
 import '../request/raw_response.dart';
 import '../result/result.dart';
+import 'response_decoding.dart';
 
 /// What every attempt of one call shares and an interceptor never sees:
 /// the operation's decoder and response kind, the call's options, and the
@@ -12,6 +13,7 @@ final class CallContext<T, E> {
   /// [responseKind] and decoded with [decode].
   CallContext({
     required this.builder,
+    required this.decoding,
     required this.decode,
     required this.responseKind,
     required this.options,
@@ -19,6 +21,9 @@ final class CallContext<T, E> {
 
   /// Builds and encodes the request of each attempt.
   final RequestBuilder builder;
+
+  /// Reads and decodes the response of each attempt.
+  final ResponseDecoding decoding;
 
   /// The operation's decoder.
   final Result<T, E> Function(RawResponse response) decode;

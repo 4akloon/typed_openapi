@@ -1,9 +1,6 @@
-import 'dart:typed_data';
-
 import '../client/client_results.dart';
+import '../client/progress_counter.dart';
 import '../client/response_reader.dart';
-import '../json/json_decode_exception.dart';
-import '../request/raw_response.dart';
 import '../result/result.dart';
 import '../transport/client_transport.dart';
 import '../transport/transport_exception.dart';
@@ -84,8 +81,8 @@ final class TransportTerminal<T, E> implements Terminal {
     return _read(request, response, Stopwatch()..start(), () => 0, observers);
   }
 
-  /// Reads [response] to the end as the call's response kind says, shows
-  /// it to [observers], and decodes it.
+  /// Reads [response] to the end, shows it to [observers], and decodes it
+  /// as the call's [ResponseDecoding] says.
   Future<CallOutcome> _read(
     CallRequest request,
     TransportResponse response,
@@ -93,7 +90,19 @@ final class TransportTerminal<T, E> implements Terminal {
     int Function() bytesOut,
     ObserverSet observers,
   ) async {
-    CallOutcome outcome(Result<T, E> result, {int bytesIn = 0}) => _done(
+    observers.head(ResponseHead(response.statusCode, response.headers));
+    var bytesIn = 0;
+    final body = ProgressCounter(_context.options.onReceiveProgress)
+        .count(
+          observers.response(response.body),
+          ResponseReader.totalOf(response),
+        )
+        .map((chunk) {
+          bytesIn += chunk.length;
+          return chunk;
+        });
+    final result = await _context.decoding.decode(response, body, _context);
+    return _done(
       observers,
       CallOutcome(
         request: request,
@@ -105,37 +114,6 @@ final class TransportTerminal<T, E> implements Terminal {
         elapsed: clock.elapsed,
       ),
     );
-    observers.head(ResponseHead(response.statusCode, response.headers));
-    final Uint8List bytes;
-    try {
-      bytes = await ResponseReader(_context.options.onReceiveProgress).readAll(
-        TransportResponse(
-          statusCode: response.statusCode,
-          headers: response.headers,
-          body: observers.response(response.body),
-        ),
-      );
-    } on TransportException catch (e, stackTrace) {
-      return outcome(_results.failure(e, stackTrace));
-    } on Exception catch (e, stackTrace) {
-      return outcome(_results.unexpected(e, stackTrace));
-    }
-    return outcome(_decode(response, bytes), bytesIn: bytes.length);
-  }
-
-  Result<T, E> _decode(TransportResponse response, Uint8List bytes) {
-    final RawResponse raw;
-    try {
-      raw = ResponseReader.raw(response, bytes, _context.responseKind);
-    } on JsonDecodeException catch (e) {
-      return _results.decodeError(
-        e,
-        response.statusCode,
-        bytes,
-        response.headers,
-      );
-    }
-    return _results.decode(raw, _context.decode);
   }
 
   static CallOutcome _done(ObserverSet observers, CallOutcome outcome) {
