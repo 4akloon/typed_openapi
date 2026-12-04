@@ -85,6 +85,7 @@ final class ApiLibrary {
     final root = ir.root;
     final imports = Imports(rootFile(root.name))
       ..fromRuntime('CallOptions')
+      ..fromRuntime('ClientPipeline')
       ..fromRuntime('ClientTransport');
     for (final group in ir.groups) {
       imports.file('$directory/${groupFiles[group.name]}');
@@ -116,39 +117,41 @@ final class ApiLibrary {
     return out.text;
   }
 
-  /// The constructor of the root client: a group per field, each given the
-  /// transport and the default call options.
+  /// The constructors of the root client: one over a pipeline, handed to
+  /// every group, and one over a bare transport.
   void _constructor(DartWriter out, ClientIr ir) {
-    out.prose(
-      'Creates the client: every group sends through [transport]. The '
-      'options of each call win over [defaults], field by field.',
-    );
+    final name = ir.root.name;
+    out.prose('Creates the client: every group sends through [pipeline].');
     final initializers = [
-      for (final group in ir.groups)
-        '${group.field} = ${group.name}(transport, defaults: defaults)',
+      for (final group in ir.groups) '${group.field} = ${group.name}(pipeline)',
     ];
-    const parameters =
-        'ClientTransport transport, '
-        '{CallOptions defaults = const CallOptions()}';
-    final head = '${ir.root.name}($parameters)';
+    final head = '$name(ClientPipeline pipeline)';
     final flat = initializers.isEmpty
         ? '$head;'
         : '$head : ${initializers.join(', ')};';
     if (out.indent.length + flat.length <= width) {
       out.line(flat);
-      return;
+    } else {
+      out.line(head);
+      out.indented(() {
+        for (final (i, initializer) in initializers.indexed) {
+          final last = i == initializers.length - 1;
+          out.line('${i == 0 ? ': ' : '  '}$initializer${last ? ';' : ','}');
+        }
+      });
     }
     out
-      ..line('${ir.root.name}(')
+      ..line()
+      ..prose(
+        'Creates the client over [transport], with no interceptors. The '
+        'options of each call win over [defaults], field by field.',
+      )
+      ..line('$name.withTransport(')
       ..line('  ClientTransport transport, {')
       ..line('  CallOptions defaults = const CallOptions(),')
-      ..line(initializers.isEmpty ? '});' : '})');
-    out.indented(() {
-      for (final (i, initializer) in initializers.indexed) {
-        final last = i == initializers.length - 1;
-        out.line('${i == 0 ? ': ' : '  '}$initializer${last ? ';' : ','}');
-      }
-    });
+      ..line(
+        '}) : this(ClientPipeline(transport: transport, defaults: defaults));',
+      );
   }
 
   void _server(DartWriter out, ServerIr server) {

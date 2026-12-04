@@ -54,7 +54,7 @@ Future<void> main() async {
   }
   // No event field and an empty one are both `message`.
   text.write('data: plain\n\nevent:\ndata: empty\n\n');
-  final client = ApiClient(DioTransport(Dio()..httpClientAdapter = Adapter('$text')));
+  final client = ApiClient.withTransport(DioTransport(Dio()..httpClientAdapter = Adapter('$text')));
   final result = await client.defaultApi.feed();
   if (result case Success(:final data)) {
     await for (final item in data) {

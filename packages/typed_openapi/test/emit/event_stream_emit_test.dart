@@ -48,7 +48,7 @@ void main() {
         'Future<Result<Stream<SseItem<Delta>>, Problem>> chatStream2({',
       ),
     );
-    expect(chat, contains('}) => _sender.openEvents('));
+    expect(chat, contains('}) => _pipeline.openEvents('));
   });
 
   test('a stream method opens for its 2xx statuses only', () {
@@ -126,7 +126,7 @@ void main() {
       for (final signature in [
         'Future<Result<Uint8List, Never>> download({',
         'Future<Result<Stream<SseItem<String>>, Never>> downloadStream({',
-        'Future<Result<Uint8List, Never>> report({CallOptions? call}) =>',
+        'Future<Result<Uint8List, Never>> report({',
         'Future<Result<Stream<SseItem<Tick>>, Never>> reportStream({',
         'Future<Result<String, Never>> note({CallOptions? call}) =>',
         'Future<Result<Tick, Never>> status({CallOptions? call}) =>',

@@ -27,7 +27,7 @@ import 'package:typed_openapi_dio/typed_openapi_dio.dart';
 import 'src/petshop/petshop.dart';
 
 Future<void> main() async {
-  final client = PetshopClient(
+  final client = PetshopClient.withTransport(
     DioTransport(Dio(BaseOptions(baseUrl: 'https://api.example.com'))),
   );
   switch (await client.pets.getPet(id: 1)) {

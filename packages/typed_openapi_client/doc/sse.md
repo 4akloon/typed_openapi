@@ -394,7 +394,7 @@ classes take `defaults`, which the client merges with each call's
 `CallOptions` before anything else reads them:
 
 ```dart
-final client = CoreApiClient(
+final client = CoreApiClient.withTransport(
   DioTransport(dio),
   defaults: CallOptions(
     sse: SseOptions(

@@ -3,7 +3,7 @@
 Operations are generated into **group classes**, one plain class per group in `api/<group>.dart`, exported by `api.dart` and held by the root client as fields. A method has named arguments only and returns a `Future<Result<T, E>>`; it never throws for a response.
 
 ```dart
-final client = PetstoreClient(DioTransport(dio));
+final client = PetstoreClient.withTransport(DioTransport(dio));
 final result = await client.pets.listPets(limit: 10, xTrace: 'abc');
 ```
 

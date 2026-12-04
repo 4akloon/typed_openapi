@@ -117,7 +117,7 @@ union — `sealed`.
 містить кореневий клас:
 
 ```dart
-final client = PetstoreClient(DioTransport(dio)); // naming.client його перейменовує
+final client = PetstoreClient.withTransport(DioTransport(dio)); // naming.client його перейменовує
 switch (await client.pets.getPet(petId: 1)) {
   case Success(:final data):
     print(data.name);

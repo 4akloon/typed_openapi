@@ -17,7 +17,7 @@ Future<Result<Pet, ApiError>> getPet({
   required int petId,
   List<String>? fields,
   CallOptions? call,
-}) => _sender.send(
+}) => _pipeline.send(
   OperationRequest(
     _getPet,
     path: [PathParameter('petId', petId)],

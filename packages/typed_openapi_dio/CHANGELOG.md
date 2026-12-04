@@ -1,3 +1,8 @@
+## 0.4.0 - Unreleased
+
+No changes to the transport; the version moves with `typed_openapi_client`
+0.4.0, whose `ClientPipeline` its tests and example use.
+
 ## 0.3.2 - Unreleased
 
 ### Fixed

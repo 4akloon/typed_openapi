@@ -34,8 +34,8 @@ and a transport, such as the Dio one (the generator does not edit your
 ```yaml
 dependencies:
   dio: ^5.11.1
-  typed_openapi_client: ^0.3.2
-  typed_openapi_dio: ^0.3.2
+  typed_openapi_client: ^0.4.0
+  typed_openapi_dio: ^0.4.0
 ```
 
 The SDK floor is Dart 3.10 (`>=3.10.0 <4.0.0`), the same as for generated
@@ -45,7 +45,7 @@ code. `meta` is `^1.15.0` so that the version Flutter pins resolves.
 
 ```dart
 final dio = Dio(BaseOptions(baseUrl: 'https://api.example.com'));
-final api = PetshopClient(DioTransport(dio)); // generated; your Dio as it is
+final api = PetshopClient.withTransport(DioTransport(dio)); // generated; your Dio as it is
 
 switch (await api.pets.getPet(petId: 7)) {
   case Success(:final data):             // Pet, decoded and typed

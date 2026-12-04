@@ -1,3 +1,33 @@
+## 0.4.0 - Unreleased
+
+### Breaking changes
+- `ClientPipeline` replaces `ClientSender`:
+  `ClientPipeline(transport: transport, interceptors: [...], defaults: ...)`.
+  A call runs through the interceptors, outermost first, and then the
+  transport; generated clients take the pipeline.
+- A content type of a `FileUpload` or a multipart part that is not a media
+  type is a `TransportError` of kind `other` whose cause is the
+  `FormatException`; it was thrown by `send`. The request is still not sent.
+
+### Added
+- `Interceptor`, `Exchange`, `Next`, `CallRequest` and `CallOutcome`: an
+  interceptor reads and changes the request, calls `next` (again, to retry),
+  answers without the transport with `next.respond`, and gets the outcome
+  back. `Exchange.onAttempt` changes the request of every attempt just
+  before it is sent, `Exchange.tap` registers a `BodyObserver`, and
+  `Exchange.wait` waits until a delay passes or the call is cancelled. An
+  `Exception` an interceptor throws is a failure outcome; an `Error` reaches
+  the caller.
+- `JsonBody`, the JSON request body generated code passes: it keeps the
+  model and is encoded again on every attempt.
+- `RequestMeta`, the operation, method and target of a request.
+
+### Changed
+- A JSON request body is written as UTF-8 bytes directly
+  (`JsonUtf8Encoder`), without an intermediate string.
+- The progress callbacks count per attempt: a retried request reports its
+  bytes from zero again.
+
 ## 0.3.2 - Unreleased
 
 ### Fixed

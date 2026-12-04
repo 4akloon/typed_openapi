@@ -34,9 +34,9 @@ pub workspace with seven pure-Dart packages (no Flutter):
 Minimum SDK: Dart 3.10 (`>=3.10.0 <4.0.0`), also for generated code.
 
 The four published packages (core, client, `typed_openapi`, Dio transport)
-share one version, `0.3.2`, released by hand with
+share one version, `0.4.0`, released by hand with
 `docs/release-checklist.md` (the tags and the publish follow the merge); their
-CHANGELOGs head `## 0.3.2 - Unreleased` (a section titled `## <version> - Unreleased` is a
+CHANGELOGs head `## 0.4.0 - Unreleased` (a section titled `## <version> - Unreleased` is a
 version not yet released).
 
 ## Commands
@@ -776,18 +776,21 @@ Engine folders under `packages/typed_openapi_core/lib/src/`, generator folders
   barrel's name), which exports both barrels and holds the root class
   (`ClientIr.root`: a field per group, servers as `static const` or a
   `static String` method of the URL variables; it never sets a base URL; its
-  constructor is `Root(ClientTransport transport, {CallOptions defaults =
-  const CallOptions()})` and hands `defaults` to every group, so `RootNames`
-  reserves `defaults` and a group named so gets a suffix, TOA551; the files
-  import `CallOptions`).
+  constructor is `Root(ClientPipeline pipeline)`, which hands the pipeline
+  to every group, and `Root.withTransport(ClientTransport transport,
+  {CallOptions defaults = const CallOptions()})` builds the pipeline over a
+  bare transport, so `RootNames` reserves `defaults` and `pipeline` and a
+  group named so gets a suffix, TOA551; the files import `CallOptions`).
   `OperationEmitter` (with `RequestWriter` for parameters and bodies,
   `DecoderWriter` for the status `switch`, `StatusTypeEmitter` and
   `PartsEmitter` for the types after the class) writes a group: a plain `class` with
-  `{Group}(ClientTransport transport, {CallOptions defaults = const CallOptions()})` (a `ClientSender` over it, given the defaults), a private `OperationInfo` (tags, security) and a
+  `{Group}(ClientPipeline pipeline)`, a private `OperationInfo` (tags, security) and a
   static decoder per operation (private names apart in their own scope),
   methods with named arguments only (`required` for required ones; enum
   arguments take the known values), `body`, then `CallOptions? call`,
-  returning `Future<Result<T, E>>` from `ClientSender.send` (a method
+  returning `Future<Result<T, E>>` from `ClientPipeline.send`; a JSON body
+  is passed as `JsonBody(body, (body) => <its JSON>)` unless it already is
+  its JSON (a string, a `JsonValue`), so interceptors read the model (a method
   with `OperationIr.events` returns `Stream<SseItem<T>>` from `openEvents`
   through `EventStreamWriter`: `streamStatuses` are its 2xx statuses, a
   range written once as `for (var s = 200; s < 300; s++) s` and not next to
@@ -1341,11 +1344,29 @@ like `test/helpers/pets_api.dart` (illustrative, not a contract);
   not JSON is `ArgumentError`, never stringified. Do not write a shift
   past 31 bits or an int literal beyond 2^53 in `lib/`: neither works in
   JavaScript (the boundary range is the literal `4294967296`).
-- `client/` - `ClientSender(transport)` (`send`, `openEvents`; never
-  retries a request (an event stream reconnects only as R12.5 says)):
-  `RequestBuilder` builds the `TransportRequest` (target, `Accept`, the
-  operation's headers, the call's, `Last-Event-ID`, `Content-Type` and
-  `Content-Length`, nothing else), `ResponseReader` reads the body by
+- `pipeline/` - `ClientPipeline(transport:, interceptors:, defaults:,
+  inlineDecodeLimit:)` (`send`, `openEvents`; sends a request again only
+  when an interceptor calls `next` again (an event stream reconnects only
+  as R12.5 says)). A call is an immutable `CallRequest` (the body as the
+  generated method passed it, a `JsonBody` for JSON) run by `Chain`
+  through the `Interceptor`s (`intercept(Exchange x, Next next)`),
+  outermost first, to a `Terminal`. Each link's `Exchange` registers taps
+  and `onAttempt` changes into its own `ExchangeScope`; `Next` gives the
+  link below a fresh child scope, so a registration reaches every attempt
+  below its link and a retry from above never repeats one made below.
+  `Next.call` never throws an `Exception` (a failure `CallOutcome`, a
+  `TransportException` keeping its kind); `Next.respond` answers without
+  the transport. `TransportTerminal` makes each arrival an attempt
+  (`CallContext` counts them; a second one with a body that reads once is
+  a `StateError`): the changes, the body encoded afresh, a progress count
+  per attempt, the cancel check, the transport, the response read and
+  decoded. `OutcomeCast` gives the result back its operation's types (a
+  `TransportError` or `Cancelled` is rebuilt, anything else is a
+  `StateError`).
+- `client/` - `RequestBuilder` builds the `CallRequest` (`callRequest`:
+  target, `Accept`, the operation's headers, the call's, `Last-Event-ID`)
+  and the `TransportRequest` (`transportRequest`: the body's
+  `Content-Type` and `Content-Length`, nothing else), `ResponseReader` reads the body by
   `ResponseKind` and counts it for `onReceiveProgress` (`ProgressCounter`,
   also for `onSendProgress`), `ClientResults` maps responses and
   `TransportException`s to `Result`s (`Cancelled` for `cancelled`, else
@@ -1356,12 +1377,12 @@ like `test/helpers/pets_api.dart` (illustrative, not a contract);
   is read is a `TransportError` of kind `other`, and an `Error` is never
   caught. `CallOptions` (`cancel`: `CancelSignal`, `headers`, `extra` for
   the transport, the progress callbacks, `sse`: `SseOptions`).
-  `ClientSender(transport, {defaults})` merges the defaults with each call
+  `ClientPipeline(transport:, defaults:)` merges the defaults with each call
   once, at the top of `send` and `openEvents` (`CallOptions.merge`: the
   call's value wins; `cancel` and the progress callbacks `call ?? defaults`;
   `extra` a union; `sse` through `SseOptions.merge`), so every later stage
   reads the merged value. The default headers are not merged into the
-  call's: the sender merges its defaults without headers
+  call's: the pipeline merges its defaults without headers
   (`CallOptions.withoutHeaders`) and `RequestBuilder(defaultHeaders:)` layers
   them, lowest to highest, default headers, the operation's (`Accept`, header
   parameters, `Last-Event-ID`), the call's (case-insensitive; a `null` call
@@ -1479,7 +1500,7 @@ query is built by the client, so interceptors see an empty
 holds `//`, which Dio would collapse. On the web with Dio's default adapter
 an event stream is refused with `webStreamingMessage` (the adapter delivers
 the body only when the connection closes). Inside the workspace its
-`typed_openapi_client: ^0.3.2` resolves to the package next to it
+`typed_openapi_client: ^0.4.0` resolves to the package next to it
 (`resolution: workspace`); a release that needs a new client publishes the
 client first. Tests: `dio_transport_test.dart` (a fake adapter,
 `test/helpers/fake_adapter.dart`), `web_test.dart` (`@TestOn('browser')`),

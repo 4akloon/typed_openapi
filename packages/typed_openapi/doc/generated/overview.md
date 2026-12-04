@@ -43,14 +43,18 @@ The root class has a field per group and the servers of the spec. It never sets 
 
 ```dart
 class PetstoreClient {
-  /// Creates the client: every group sends through [transport] and merges
-  /// [defaults] under the options of each call.
-  PetstoreClient(
+  /// Creates the client: every group sends through [pipeline].
+  PetstoreClient(ClientPipeline pipeline)
+    : defaultApi = DefaultApi(pipeline),
+      pets = PetsApi(pipeline),
+      store = StoreApi(pipeline);
+
+  /// Creates the client over [transport], with no interceptors. The options
+  /// of each call win over [defaults], field by field.
+  PetstoreClient.withTransport(
     ClientTransport transport, {
     CallOptions defaults = const CallOptions(),
-  }) : defaultApi = DefaultApi(transport, defaults: defaults),
-       pets = PetsApi(transport, defaults: defaults),
-       store = StoreApi(transport, defaults: defaults);
+  }) : this(ClientPipeline(transport: transport, defaults: defaults));
 
   final DefaultApi defaultApi;
   final PetsApi pets;
@@ -69,8 +73,11 @@ Use a server as the base URL of your transport, here your own `Dio` through `typ
 
 ```dart
 final dio = Dio(BaseOptions(baseUrl: PetstoreClient.server1(region: 'us')));
-final client = PetstoreClient(DioTransport(dio));
+final client = PetstoreClient.withTransport(DioTransport(dio));
 ```
+
+To run every call through interceptors, build the pipeline yourself:
+`PetstoreClient(ClientPipeline(transport: DioTransport(dio), interceptors: [...]))`.
 
 | Servers in the spec | Generated |
 | --- | --- |

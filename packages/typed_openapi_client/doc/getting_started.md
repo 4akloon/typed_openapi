@@ -13,8 +13,8 @@ in [Results and errors](results_and_errors.md).
 ```yaml
 dependencies:
   dio: ^5.11.1
-  typed_openapi_client: ^0.3.2
-  typed_openapi_dio: ^0.3.2      # the transport over your Dio
+  typed_openapi_client: ^0.4.0
+  typed_openapi_dio: ^0.4.0      # the transport over your Dio
 ```
 
 Generated files import only
@@ -38,9 +38,9 @@ final dio = Dio(
     headers: {'User-Agent': 'petshop-app/1.0'},
   ),
 );
-final api = PetshopClient(DioTransport(dio));
+final api = PetshopClient.withTransport(DioTransport(dio));
 // Options for every call, for example for event streams, go in `defaults`:
-// PetshopClient(DioTransport(dio), defaults: CallOptions(sse: SseOptions(reconnect: true)))
+// PetshopClient.withTransport(DioTransport(dio), defaults: CallOptions(sse: SseOptions(reconnect: true)))
 ```
 
 `DioTransport` uses your `Dio` as it is. It never sets a base URL, an

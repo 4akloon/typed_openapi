@@ -13,8 +13,8 @@ sends them through your own `Dio`.
 ```yaml
 dependencies:
   dio: ^5.11.1
-  typed_openapi_client: ^0.3.2
-  typed_openapi_dio: ^0.3.2
+  typed_openapi_client: ^0.4.0
+  typed_openapi_dio: ^0.4.0
 ```
 
 ## Setup
@@ -31,7 +31,7 @@ final dio = Dio(
     connectTimeout: const Duration(seconds: 5),
   ),
 );
-final api = PetshopClient(DioTransport(dio));
+final api = PetshopClient.withTransport(DioTransport(dio));
 ```
 
 ## Your Dio, as it is

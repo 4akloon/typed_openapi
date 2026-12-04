@@ -144,11 +144,24 @@ final class RequestWriter {
       case .bytes || .text || .eventStream:
         value = 'body';
       case .json:
-        value = _json(optional ? type!.withNullable(true) : type!, 'body');
+        value = _jsonBody(type!, isOptional: optional);
       case .none:
         return null;
     }
     return value;
+  }
+
+  /// A JSON body as a `JsonBody`, so an interceptor sees the value and each
+  /// attempt encodes it; a body already in its JSON form (a string, a
+  /// `JsonValue`) is sent as it is.
+  String _jsonBody(DartType type, {required bool isOptional}) {
+    final encoded = isOptional
+        ? _codec.encode(type.withNullable(false), 'body')
+        : _json(type, 'body');
+    if (encoded == 'body') return 'body';
+    _codec.imports.fromRuntime('JsonBody');
+    final wrapped = 'JsonBody(body, (body) => $encoded)';
+    return isOptional ? 'body == null ? null : $wrapped' : wrapped;
   }
 
   String? _formEncoding(EncodingIr encoding) {

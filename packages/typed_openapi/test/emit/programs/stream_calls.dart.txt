@@ -85,7 +85,7 @@ Future<void> printAll<T, E>(Result<Stream<SseItem<T>>, E> result) async {
 }
 
 ApiClient client(Adapter adapter) =>
-    ApiClient(DioTransport(Dio(BaseOptions(baseUrl: 'https://chat.example.com'))
+    ApiClient.withTransport(DioTransport(Dio(BaseOptions(baseUrl: 'https://chat.example.com'))
       ..httpClientAdapter = adapter));
 
 Future<void> main() async {
@@ -251,7 +251,7 @@ Future<void> main() async {
   // The overrides: an unknown event dropped, events by name, a reconnect
   // by default, only the stream method.
   print('overridden');
-  overridden.ApiClient other(Adapter adapter) => overridden.ApiClient(
+  overridden.ApiClient other(Adapter adapter) => overridden.ApiClient.withTransport(
     DioTransport(Dio(BaseOptions(baseUrl: 'https://chat.example.com'))
       ..httpClientAdapter = adapter),
   );
@@ -301,7 +301,7 @@ Future<void> main() async {
     (_) => events('data: {"id": "t1"}\n\n'),
     (_) => events('', 204),
   ]);
-  final withDefaults = ApiClient(
+  final withDefaults = ApiClient.withTransport(
     DioTransport(Dio(BaseOptions(baseUrl: 'https://chat.example.com'))
       ..httpClientAdapter = adapter),
     defaults: CallOptions(

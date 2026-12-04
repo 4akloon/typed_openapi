@@ -94,7 +94,7 @@ import 'src/petstore/petstore.dart';
 
 Future<void> main() async {
   final dio = Dio(BaseOptions(baseUrl: PetstoreClient.server));
-  final client = PetstoreClient(DioTransport(dio));
+  final client = PetstoreClient.withTransport(DioTransport(dio));
 
   switch (await client.pets.getPet(id: 7)) {
     case Success(:final data):

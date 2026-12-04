@@ -112,7 +112,7 @@ import 'package:typed_openapi_dio/typed_openapi_dio.dart';
 Future<void> main() async {
   final server = await _startStandIn();
   final dio = Dio(BaseOptions(baseUrl: 'http://localhost:${server.port}'));
-  final client = GrundClient(DioTransport(dio));
+  final client = GrundClient.withTransport(DioTransport(dio));
 
   for (final id in ['a1', 'nope']) {
     switch (await client.items.getItem(itemId: id)) {

@@ -5,8 +5,8 @@
 import 'package:typed_openapi_client/typed_openapi_client.dart'
     show
         CallOptions,
-        ClientSender,
-        ClientTransport,
+        ClientPipeline,
+        JsonBody,
         JsonReader,
         OperationInfo,
         OperationRequest,
@@ -25,14 +25,10 @@ import '../models/usage.dart';
 
 /// The operations of the `ChatApi` group.
 class ChatApi {
-  /// Sends the requests through [transport]. The options of each call win over
-  /// [defaults], field by field.
-  ChatApi(
-    ClientTransport transport, {
-    CallOptions defaults = const CallOptions(),
-  }) : _sender = ClientSender(transport, defaults: defaults);
+  /// Sends the requests through [pipeline].
+  ChatApi(ClientPipeline pipeline) : _pipeline = pipeline;
 
-  final ClientSender _sender;
+  final ClientPipeline _pipeline;
 
   static const _chat = OperationInfo(
     operationId: 'chat',
@@ -68,10 +64,10 @@ class ChatApi {
   Future<Result<Reply, Problem>> chat({
     required Prompt body,
     CallOptions? call,
-  }) => _sender.send(
+  }) => _pipeline.send(
     OperationRequest(
       _chat,
-      body: body.toJson(),
+      body: JsonBody(body, (body) => body.toJson()),
       contentType: 'application/json',
       accept: 'application/json',
     ),
@@ -89,7 +85,7 @@ class ChatApi {
   /// Taken by an older method, so the stream of chat is chatStream2.
   ///
   /// `GET /chat/stream` (`chatStream`).
-  Future<Result<void, Never>> chatStream({CallOptions? call}) => _sender.send(
+  Future<Result<void, Never>> chatStream({CallOptions? call}) => _pipeline.send(
     OperationRequest(
       _chatStream,
     ),
@@ -113,10 +109,10 @@ class ChatApi {
   Future<Result<Stream<SseItem<Delta>>, Problem>> chatStream2({
     required Prompt body,
     CallOptions? call,
-  }) => _sender.openEvents(
+  }) => _pipeline.openEvents(
     OperationRequest(
       _chatStream2,
-      body: body.toJson(),
+      body: JsonBody(body, (body) => body.toJson()),
       contentType: 'application/json',
       streamStatuses: {200},
     ),
@@ -142,7 +138,7 @@ class ChatApi {
   Future<Result<Stream<SseItem<FollowChatEvent>>, Never>> followChat({
     required String chatId,
     CallOptions? call,
-  }) => _sender.openEvents(
+  }) => _pipeline.openEvents(
     OperationRequest(
       _followChat,
       path: [PathParameter('chatId', chatId)],
