@@ -96,8 +96,8 @@ final class ApiLockRun {
   }
 
   static bool _same(ApiSnapshot a, ApiSnapshot b) =>
-      const SnapshotJson().encode({'': a}) ==
-      const SnapshotJson().encode({'': b});
+      const SnapshotText().encode({'': a}) ==
+      const SnapshotText().encode({'': b});
 
   void _differs(String client, String problem) => _bag.report(
     .apiLockDiffers,

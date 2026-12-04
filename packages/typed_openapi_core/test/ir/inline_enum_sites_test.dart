@@ -3,8 +3,8 @@ import 'package:typed_openapi_core/src/diagnostics/diagnostic_code.dart';
 import 'package:typed_openapi_core/src/diff/api_change.dart';
 import 'package:typed_openapi_core/src/diff/api_diff.dart';
 import 'package:typed_openapi_core/src/ir/ir.dart';
-import 'package:typed_openapi_core/src/snapshot/snapshot_json.dart';
 import 'package:typed_openapi_core/src/snapshot/snapshot_name_lock.dart';
+import 'package:typed_openapi_core/src/snapshot/snapshot_text.dart';
 
 import '../helpers/ir_fixture.dart';
 import '../helpers/mapping.dart';
@@ -189,7 +189,7 @@ components:
     }
   }
 }''';
-    final old = const SnapshotJson().decode(oldLock)['c']!;
+    final old = const SnapshotText().decode(oldLock)['c']!;
     final fresh = snapshotOf(_spec());
 
     test('keeps the first owner name, names the other site afresh', () {

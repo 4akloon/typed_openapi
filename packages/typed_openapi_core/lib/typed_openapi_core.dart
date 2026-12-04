@@ -170,4 +170,4 @@ export 'src/schema/override_schema.dart' show OverrideSchema;
 export 'src/snapshot/api_lock.dart' show ApiLock;
 export 'src/snapshot/api_snapshot.dart' show ApiSnapshot;
 export 'src/snapshot/snapshot_builder.dart' show SnapshotBuilder;
-export 'src/snapshot/snapshot_json.dart' show SnapshotJson;
+export 'src/snapshot/snapshot_text.dart' show SnapshotText;

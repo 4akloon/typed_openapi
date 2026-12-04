@@ -1,4 +1,5 @@
 import 'api_snapshot.dart';
+import 'lock_format1.dart';
 import 'lock_reader.dart';
 import 'lock_writer.dart';
 
@@ -19,7 +20,11 @@ final class SnapshotText {
 
   /// The snapshots of [text] by client name.
   ///
-  /// Throws a [FormatException] when [text] is not a lock of a known
-  /// format; for format 2 its message names the line.
-  Map<String, ApiSnapshot> decode(String text) => const LockReader().read(text);
+  /// A text whose first character that is not white space is `{` is read
+  /// as format 1 ([LockFormat1]). Throws a [FormatException] when [text] is
+  /// not a lock of a known format; for format 2 its message names the line.
+  Map<String, ApiSnapshot> decode(String text) =>
+      text.trimLeft().startsWith('{')
+      ? const LockFormat1().decode(text)
+      : const LockReader().read(text);
 }
