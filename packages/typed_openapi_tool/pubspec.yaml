@@ -14,6 +14,8 @@ dependencies:
   # The generator of this workspace, whatever its version (M11 raises it
   # with every change of output).
   typed_openapi: any
+  # The client core: the decode benchmark reads models with its JsonReader.
+  typed_openapi_client: any
   # The engine the generator is built on (the specs are checked with it).
   typed_openapi_core: any
   # corpus.yaml and corpus.lock are read here, never by the generator.

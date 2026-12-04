@@ -388,10 +388,39 @@ The spec leaves names and layout to the builder; these are mine, made while writ
 
 Filled by Task 1 and read by Tasks 4, 8 and 9.
 
-| Size | Strategy | p50 ms | p95 ms | Main busy ms | Peak RSS MB |
-|---|---|---|---|---|---|
-| (to fill) | | | | | |
+Measured on 2026-12-04, macOS arm64, `dart compile exe`, 50 runs after 5 warm-up calls, one process per strategy and size, 16 KB chunks delivered one per event-loop turn. "Main busy" is the time a 1 ms `Heartbeat` timer on the main isolate was held beyond its period (parsing, receiving a message, and the GC pauses the isolate group shares), the median per call; it cannot see holds under about 1 ms. "Longest stall" is the median of each call's longest single hold. `-send` passes chunks with `SendPort.send` of the `Uint8List`, `-ttd` with `TransferableTypedData`.
 
-- Isolate strategy: (to fill: `spawnPerCall` or `worker`, and why by the rule).
-- `inlineDecodeLimit`: (to fill, bytes).
-- Chunk transfer: (to fill: `SendPort.send` of a `Uint8List` or `TransferableTypedData`).
+| Size | Strategy | p50 ms | p95 ms | Main busy ms | Longest stall ms | Peak RSS MB |
+|---|---|---|---|---|---|---|
+| 2048 | inline | 0.02 | 0.04 | 0.00 | 0.00 | 16.8 |
+| 2048 | spawn-ttd | 0.06 | 0.15 | 0.00 | 0.00 | 17.5 |
+| 2048 | worker-ttd | 0.04 | 0.11 | 0.00 | 0.00 | 17.2 |
+| 32768 | inline | 0.35 | 0.61 | 0.00 | 0.00 | 24.2 |
+| 32768 | spawn-ttd | 0.40 | 0.55 | 0.00 | 0.00 | 25.0 |
+| 32768 | worker-ttd | 0.34 | 0.42 | 0.00 | 0.00 | 24.9 |
+| 131072 | inline | 1.26 | 1.39 | 0.26 | 0.26 | 47.9 |
+| 131072 | spawn-ttd | 1.37 | 1.94 | 0.37 | 0.37 | 50.7 |
+| 131072 | worker-ttd | 1.27 | 1.48 | 0.27 | 0.27 | 53.0 |
+| 196608 | inline | 1.79 | 2.25 | 0.79 | 0.79 | 51.7 |
+| 196608 | spawn-ttd | 1.95 | 2.15 | 0.95 | 0.95 | 54.0 |
+| 196608 | worker-ttd | 1.92 | 2.56 | 0.92 | 0.92 | 55.3 |
+| 262144 | inline | 2.36 | 3.15 | 1.35 | 1.35 | 52.3 |
+| 262144 | spawn-send | 4.56 | 7.70 | 1.55 | 1.31 | 201.5 |
+| 262144 | spawn-ttd | 2.49 | 2.94 | 1.27 | 1.27 | 55.7 |
+| 262144 | worker-send | 3.51 | 4.64 | 1.35 | 1.27 | 71.3 |
+| 262144 | worker-ttd | 2.64 | 3.14 | 1.27 | 1.27 | 55.2 |
+| 1048576 | inline | 8.97 | 9.55 | 5.97 | 5.36 | 58.9 |
+| 1048576 | spawn-ttd | 13.18 | 14.15 | 4.05 | 2.40 | 84.1 |
+| 1048576 | worker-ttd | 11.24 | 13.48 | 2.34 | 1.29 | 66.8 |
+| 2097152 | inline | 18.27 | 19.32 | 12.00 | 11.26 | 72.0 |
+| 2097152 | spawn-send | 50.23 | 69.15 | 11.05 | 2.46 | 300.7 |
+| 2097152 | spawn-ttd | 27.06 | 30.74 | 8.27 | 4.25 | 101.3 |
+| 2097152 | worker-send | 57.45 | 79.63 | 14.28 | 4.56 | 386.2 |
+| 2097152 | worker-ttd | 27.88 | 32.66 | 8.99 | 4.62 | 99.4 |
+
+A second run of 262144 and 2097152 bytes gave inline 1.55 / 13.02, spawn-ttd 1.35 / 10.25 and worker-ttd 1.30 / 11.07 ms main busy: the ranking at 2 MB held, the differences at 256 KB are noise.
+
+- Isolate strategy: `spawnPerCall`. By the rule the two are a tie: at 256 KB they are equal within noise, at 1 MB `worker` holds main less (2.34 against 4.05 ms), at 2 MB `spawnPerCall` does in both runs (8.27 and 10.25 against 8.99 and 11.07 ms); neither's peak RSS is 1.5 times the other's. The tie goes to `spawnPerCall` because `Isolate.exit` hands the `Result` back without a copy (which grows with the response), a cancel is a kill of that call's isolate (Review focus 3 needs no reset of a shared worker), and nothing lives between calls.
+- `inlineDecodeLimit`: 237568 bytes (232 KiB). Inline holds main less than `spawnPerCall` at 196608 bytes (0.79 against 0.95 ms) and more at 262144 (1.35 against 1.27, and 1.55 against 1.35 in the second run); the difference crosses zero at about 240300 bytes, rounded down to a multiple of 4 KB.
+- Chunk transfer: `TransferableTypedData`. `SendPort.send` of each `Uint8List` costs as much main time and two to four times the peak RSS (201 against 56 MB at 256 KB, 301 against 101 MB at 2 MB) and is slower.
+- Note for the docs (Task 15): the isolate cuts the longest stall at 2 MB from about 11 to 4 ms, but the total main time only by about 30%, since the isolate group's GC also pauses main.
