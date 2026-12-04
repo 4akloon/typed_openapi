@@ -1,3 +1,9 @@
+## 0.3.2 - Unreleased
+
+### Output changes
+- The manifest `.typed_openapi.json` records `typed_openapi 0.3.2` as the
+  generator, so its `inputs` hash differs. No generated Dart file changes.
+
 ## 0.3.1
 
 ### Output changes

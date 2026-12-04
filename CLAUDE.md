@@ -34,9 +34,9 @@ pub workspace with seven pure-Dart packages (no Flutter):
 Minimum SDK: Dart 3.10 (`>=3.10.0 <4.0.0`), also for generated code.
 
 The four published packages (core, client, `typed_openapi`, Dio transport)
-share one version, `0.3.1`, released by hand with
+share one version, `0.3.2`, released by hand with
 `docs/release-checklist.md` (the tags and the publish follow the merge); their
-CHANGELOGs head `## 0.3.1` (a section titled `## <version> - Unreleased` is a
+CHANGELOGs head `## 0.3.2 - Unreleased` (a section titled `## <version> - Unreleased` is a
 version not yet released).
 
 ## Commands
@@ -1283,7 +1283,8 @@ like `test/helpers/pets_api.dart` (illustrative, not a contract);
   `connection`, `cancelled`, `other`, and `CancelSignal` (a base class: a
   cancelled signal stays cancelled; `whenCancelled`, `reason`).
 - `json/` - `JsonReader` (strict reads for generated `fromJson`: the only
-  widening is int where a number is expected; `null` is an error only in a
+  widenings are int where a number is expected and a whole double within
+  ±2^53 where an int is (`JsonIntegers`); `null` is an error only in a
   required non-nullable property, an optional one reads it as absent; RFC
   3339 date-times need an offset, dates are `Date`; a `FormatException` of a
   decoder becomes a `JsonDecodeException` at the property; `checkDepth`
@@ -1461,8 +1462,10 @@ differ.
 `Dio` (`dio.request` only, never changed, never retried) with
 `ResponseType.stream`, so a `Transformer` or `responseDecoder` is not used
 and the client reads the bytes. An error status goes through the Dio's
-`onError` interceptors and comes back as a response (a `badResponse`
-`DioException` that carries a `ResponseBody`). `DioFailures` maps a
+`onError` interceptors and comes back as a response (any `badResponse`
+`DioException` that carries a response, whatever an interceptor made its
+data: `DioResponses` turns a map, list, string, bytes or `null` back into a
+body). `DioFailures` maps a
 `DioException` to a `TransportException` (timeouts `timeout`,
 `connectionError` `connection`, `cancel` `cancelled`, else `other`; the
 `DioException` is the cause) and does so for one raised while the body is
@@ -1475,7 +1478,7 @@ query is built by the client, so interceptors see an empty
 holds `//`, which Dio would collapse. On the web with Dio's default adapter
 an event stream is refused with `webStreamingMessage` (the adapter delivers
 the body only when the connection closes). Inside the workspace its
-`typed_openapi_client: ^0.3.1` resolves to the package next to it
+`typed_openapi_client: ^0.3.2` resolves to the package next to it
 (`resolution: workspace`); a release that needs a new client publishes the
 client first. Tests: `dio_transport_test.dart` (a fake adapter,
 `test/helpers/fake_adapter.dart`), `web_test.dart` (`@TestOn('browser')`),

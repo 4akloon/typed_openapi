@@ -13,8 +13,8 @@ sends them through your own `Dio`.
 ```yaml
 dependencies:
   dio: ^5.11.1
-  typed_openapi_client: ^0.3.1
-  typed_openapi_dio: ^0.3.1
+  typed_openapi_client: ^0.3.2
+  typed_openapi_dio: ^0.3.2
 ```
 
 ## Setup

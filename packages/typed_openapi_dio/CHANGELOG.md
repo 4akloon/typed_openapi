@@ -1,3 +1,12 @@
+## 0.3.2 - Unreleased
+
+### Fixed
+- An error response reaches the client as a response whatever a Dio `onError`
+  interceptor made its data: a parsed map, a string or `null` (it was a
+  `TransportError` unless the data was still the adapter's stream). Any
+  `DioException` of type `badResponse` that carries a response counts; other
+  types stay transport failures.
+
 ## 0.3.1
 
 No changes; the version moves with `typed_openapi_client` 0.3.1 (the four

@@ -1,3 +1,15 @@
+## 0.3.2 - Unreleased
+
+### Fixed
+- A multipart body can be listened to more than once: every listen writes the
+  parts again, so an HTTP client or an interceptor that retries the request
+  sends the same bytes. A part read from a `FileUpload.stream` still reads
+  once; a second listen fails with that stream's error.
+- `JsonReader.asInt` accepts a whole double of magnitude at most 2^53 (`1.0`,
+  `1e3`), which servers in languages without an integer type send for integer
+  fields. A fraction, a larger magnitude and a value that is not finite are
+  still a `JsonDecodeException`.
+
 ## 0.3.1
 
 No changes; the version moves with the others (the four published packages
