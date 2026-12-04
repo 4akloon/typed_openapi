@@ -2,6 +2,7 @@ import 'package:meta/meta.dart';
 
 import '../request/operation_info.dart';
 import '../request/replayable_body.dart';
+import '../request/request_meta.dart';
 import '../transport/cancel_signal.dart';
 
 /// One call as an interceptor sees it: what will be sent, before its body
@@ -76,6 +77,11 @@ final class CallRequest {
       },
     );
   }
+
+  /// The operation, method and target of this request, as failures carry
+  /// them.
+  RequestMeta get meta =>
+      RequestMeta(operation: operation, method: method, target: target);
 
   /// A copy with the fields given; [clearBody] and [clearCancel] set
   /// [body] and [cancel] to null.

@@ -14,6 +14,7 @@ import '../sse/sse_options.dart';
 import '../transport/client_transport.dart';
 import '../transport/transport_exception.dart';
 import 'call_context.dart';
+import 'call_handler.dart';
 import 'chain.dart';
 import 'interceptor.dart';
 import 'off_isolate_decoder.dart';
@@ -97,7 +98,6 @@ final class ClientPipeline {
   }) async {
     final merged = _options.merge(call);
     final context = CallContext<T, E>(
-      builder: _builder,
       decoding: _decoding,
       decode: decode,
       responseKind: request.responseKind,
@@ -105,7 +105,11 @@ final class ClientPipeline {
     );
     final outcome = await Chain(
       interceptors,
-      TransportTerminal(transport, context),
+      TransportTerminal(
+        CallHandler(transport, context),
+        _builder,
+        onSendProgress: merged.onSendProgress,
+      ),
     ).run(_builder.callRequest(request, merged));
     return OutcomeCast.resultOf<T, E>(outcome);
   }
@@ -123,6 +127,10 @@ final class ClientPipeline {
   /// an [Error] thrown by [decodeEvent] is a bug of the program, so it
   /// reaches the listener as a stream error and the stream closes. Problems
   /// with the data are items ([SseDecodeError]), never errors.
+  ///
+  /// Every connection, the first and each reconnection, runs through the
+  /// [interceptors] as a call does (`CallRequest.isEventStream` is true);
+  /// a tap sees its events, not its bytes.
   ///
   /// The stream reconnects (R12.5) when [reconnection] and `call.sse` say
   /// so (see [SseReconnection], [SseOptions] and `SseReconnector`); a 204
@@ -154,7 +162,7 @@ final class ClientPipeline {
       'read to the end as an error body, so an endless stream would fill '
       'memory. This is a bug of the generated code.',
     );
-    return EventOpener(transport, _builder).open(
+    return EventOpener(transport, _builder, interceptors).open(
       request,
       decodeEvent,
       decodeError,

@@ -2,7 +2,6 @@ import '../pipeline/call_request.dart';
 import '../request/body_encoder.dart';
 import '../request/encoded_body.dart';
 import '../request/operation_request.dart';
-import '../transport/cancel_signal.dart';
 import '../transport/transport_request.dart';
 import 'call_options.dart';
 import 'progress_counter.dart';
@@ -27,37 +26,12 @@ final class RequestBuilder {
   /// the operation's. A call that gives a name a `null` removes it here.
   final Map<String, Object?> defaultHeaders;
 
-  /// The request of [request] with [call], whose headers are the call's own
-  /// (not merged with the defaults'): for an event stream ([events])
-  /// with `Accept: text/event-stream` and, when it is not empty and a valid
-  /// header value, [lastEventId] as `Last-Event-ID`. [cancel] wins over the
-  /// call's signal.
-  ///
-  /// Throws what encoding the body throws ([ArgumentError],
-  /// [FormatException]) and [ArgumentError] for a path without a value.
-  TransportRequest build(
-    OperationRequest request,
-    CallOptions? call, {
-    bool events = false,
-    CancelSignal? cancel,
-    String lastEventId = '',
-  }) {
-    final sent = callRequest(
-      request,
-      call,
-      events: events,
-      lastEventId: lastEventId,
-    );
-    return transportRequest(
-      cancel == null ? sent : sent.copyWith(cancel: cancel),
-      encoder.encode(request),
-      onSendProgress: call?.onSendProgress,
-    );
-  }
-
   /// The [CallRequest] of [request] with [call], before its body is
-  /// encoded: the target, the headers ([build] says which) without the
-  /// body's type and length, and the body as the operation gave it.
+  /// encoded: the target, the headers without the body's type and length,
+  /// and the body as the operation gave it. The headers are the call's own
+  /// (not merged with the defaults'); for an event stream ([events]) with
+  /// `Accept: text/event-stream` and, when it is not empty and a valid
+  /// header value, [lastEventId] as `Last-Event-ID`.
   ///
   /// Throws [ArgumentError] for a path without a value.
   CallRequest callRequest(

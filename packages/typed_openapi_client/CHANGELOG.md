@@ -28,6 +28,10 @@
   and `HttpError` keeps the body before it was decoded as `rawBody`; the
   generated decoders fill both through `RawResponse.error` and
   `RawResponse.undocumented`, so the generated code does not change.
+- Every connection of an event stream, the first and each reconnection,
+  runs through the interceptors (`CallRequest.isEventStream` is true): an
+  `onAttempt` token is fresh on a reconnection and an interceptor that
+  refreshes on 401 reopens the stream. A tap sees the events, not the bytes.
 - `ClientTransport.split(test, onTrue, onFalse)` sends each request through
   one of two transports, such as event streams through one that streams.
 

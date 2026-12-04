@@ -51,11 +51,18 @@ final class ObserverSet {
   Stream<List<int>> response(Stream<List<int>> body) =>
       _tee(body, (tap, chunk) => tap.response(chunk));
 
-  /// Shows an event of an event stream.
-  void event(SseMessage message) => _each((tap) => tap.observer.event(message));
+  /// Shows an event of an event stream; the length of its data counts
+  /// against the limit of the response body.
+  void event(SseMessage message) => _each((tap) => tap.event(message));
 
   /// Tells the observers the attempt ended with [outcome].
   void done(CallOutcome outcome) => _each((tap) => tap.observer.done(outcome));
+
+  /// Tells the observers the attempt ended with [outcome], and returns it.
+  CallOutcome end(CallOutcome outcome) {
+    done(outcome);
+    return outcome;
+  }
 
   Stream<List<int>> _tee(
     Stream<List<int>> body,
@@ -101,6 +108,12 @@ final class _OpenTap {
 
   void response(Uint8List chunk) =>
       _response.pass(chunk, limit, observer.responseChunk, observer.truncated);
+
+  void event(SseMessage message) {
+    if (_response.admits(message.data.length, limit, observer.truncated)) {
+      observer.event(message);
+    }
+  }
 }
 
 /// The bytes of one body an observer has seen against its limit.
@@ -127,5 +140,19 @@ final class _Budget {
     }
     _seen = limit;
     truncated();
+  }
+
+  /// Whether [size] more units fit; the first that does not makes the
+  /// observer [truncated], and nothing is admitted after it.
+  bool admits(int size, int limit, void Function() truncated) {
+    if (_isTruncated) return false;
+    if (size <= limit - _seen) {
+      _seen += size;
+      return true;
+    }
+    _isTruncated = true;
+    _seen = limit;
+    truncated();
+    return false;
   }
 }

@@ -1356,11 +1356,13 @@ like `test/helpers/pets_api.dart` (illustrative, not a contract);
   below its link and a retry from above never repeats one made below.
   `Next.call` never throws an `Exception` (a failure `CallOutcome`, a
   `TransportException` keeping its kind); `Next.respond` answers without
-  the transport. `TransportTerminal` makes each arrival an attempt
-  (`CallContext` counts them; a second one with a body that reads once is
-  a `StateError`): the changes, the body encoded afresh, a progress count
-  per attempt, the cancel check, the transport, the response read and
-  decoded. `ObserverSet` shows each attempt's bytes to the taps (a limit
+  the transport. `TransportTerminal` makes each arrival an attempt (it
+  counts them; a second one with a body that reads once is a
+  `StateError`): the changes, the body encoded afresh, a progress count
+  per attempt, the cancel check, then its `AttemptHandler` sends and
+  reads: `CallHandler` (the transport, `ResponseDecoding`) for `send`,
+  `EventHandler` (`client/`: the `Handshake`, items for a stream status,
+  the error decoder for any other) for each event-stream connection. `ObserverSet` shows each attempt's bytes to the taps (a limit
   per body, delivered in `Zone.runGuarded`, an `Exception` detaches the
   observer). `ResponseDecoding` reads the body: text, bytes, an error
   status and a body whose headers are not JSON whole (a `DecodeError`
@@ -1420,8 +1422,12 @@ like `test/helpers/pets_api.dart` (illustrative, not a contract);
   delay is `max(Retry-After, backoff)` for that attempt only, not capped by
   `maxDelay` but by `RetryAfter.maxWait` (24 hours).
   `SseTrace.operation` names the stream's `OperationInfo`.
-  `EventOpener` opens event streams: `openEvents` needs its stream
-  listened to or cancelled; a listener cancel cancels the request. An
+  `EventOpener` opens event streams, each connection (the first and every
+  reconnection) through the whole chain from the top with a fresh
+  `TransportTerminal`, so interceptors, `onAttempt` changes and a
+  refresh-and-retry see every reconnection and taps get `event`s, not
+  bytes (the data length counts against the limit): `openEvents` needs
+  its stream listened to or cancelled; a listener cancel cancels the request. An
   `EventCall` holds what every connection of one call shares, and its
   `ConnectionSignals` give each connection a `CancelSignal` of its own and
   put one listener, not one per reconnection, on the call's signal. A
