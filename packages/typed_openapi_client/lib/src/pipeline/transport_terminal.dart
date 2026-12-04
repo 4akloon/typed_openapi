@@ -1,6 +1,7 @@
 import '../client/client_results.dart';
 import '../client/progress_counter.dart';
 import '../client/response_reader.dart';
+import '../request/request_meta.dart';
 import '../result/result.dart';
 import '../transport/client_transport.dart';
 import '../transport/transport_exception.dart';
@@ -101,7 +102,12 @@ final class TransportTerminal<T, E> implements Terminal {
           bytesIn += chunk.length;
           return chunk;
         });
-    final result = await _context.decoding.decode(response, body, _context);
+    final result = await _context.decoding.decode(
+      response,
+      body,
+      _context,
+      _metaOf(request),
+    );
     return _done(
       observers,
       CallOutcome(
@@ -115,6 +121,12 @@ final class TransportTerminal<T, E> implements Terminal {
       ),
     );
   }
+
+  static RequestMeta _metaOf(CallRequest request) => RequestMeta(
+    operation: request.operation,
+    method: request.method,
+    target: request.target,
+  );
 
   static CallOutcome _done(ObserverSet observers, CallOutcome outcome) {
     observers.done(outcome);

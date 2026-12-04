@@ -5,9 +5,11 @@ import '../client/response_reader.dart';
 import '../json/json_decode_exception.dart';
 import '../request/operation_request.dart';
 import '../request/raw_response.dart';
+import '../request/request_meta.dart';
 import '../result/result.dart';
 import '../transport/transport_exception.dart';
 import '../transport/transport_response.dart';
+import 'body_observer.dart';
 import 'call_context.dart';
 import 'json_chunks.dart';
 import 'off_isolate_decoder.dart';
@@ -31,8 +33,8 @@ final class ResponseDecoding {
 
   static const _results = ClientResults();
 
-  /// Reads [body], the body of [response], and decodes it with the
-  /// decoder of [context].
+  /// Reads [body], the body of [response] to [request], and decodes it
+  /// with the decoder of [context].
   ///
   /// Text, bytes, an error status and a body whose headers are not JSON
   /// are read whole, as a [DecodeError] keeps their text; a JSON success
@@ -41,27 +43,45 @@ final class ResponseDecoding {
     TransportResponse response,
     Stream<List<int>> body,
     CallContext<T, E> context,
+    RequestMeta request,
   ) async {
-    Uint8List? whole;
-    final RawResponse raw;
     try {
-      if (_isStreamed(response, context.responseKind)) {
-        raw = RawResponse(
-          statusCode: response.statusCode,
-          body: await _parse(response, body),
-          headers: response.headers,
-        );
-      } else {
-        whole = await _readAll(body);
-        raw = ResponseReader.raw(response, whole, context.responseKind);
-      }
-    } on JsonDecodeException catch (e) {
-      final status = response.statusCode;
-      return _results.decodeError(e, status, whole, response.headers);
+      return await _decode(response, body, context, request);
     } on TransportException catch (e, stackTrace) {
       return _results.failure(e, stackTrace);
     } on Exception catch (e, stackTrace) {
       return _results.unexpected(e, stackTrace);
+    }
+  }
+
+  Future<Result<T, E>> _decode<T, E>(
+    TransportResponse response,
+    Stream<List<int>> body,
+    CallContext<T, E> context,
+    RequestMeta request,
+  ) async {
+    if (!_isStreamed(response, context.responseKind)) {
+      return _whole(response, await _readAll(body), context);
+    }
+    final head = ResponseHead(response.statusCode, response.headers);
+    final length = ResponseReader.totalOf(response);
+    if (length >= 0 && length < inlineDecodeLimit) {
+      return const JsonChunks().decode(body, head, context.decode);
+    }
+    return offIsolate.decode(_bytes(body), head, context.decode, request);
+  }
+
+  static Result<T, E> _whole<T, E>(
+    TransportResponse response,
+    Uint8List bytes,
+    CallContext<T, E> context,
+  ) {
+    final RawResponse raw;
+    try {
+      raw = ResponseReader.raw(response, bytes, context.responseKind);
+    } on JsonDecodeException catch (e) {
+      final status = response.statusCode;
+      return _results.decodeError(e, status, bytes, response.headers);
     }
     return _results.decode(raw, context.decode);
   }
@@ -71,12 +91,10 @@ final class ResponseDecoding {
       response.statusCode < 400 &&
       RawResponse.isJson(response.headers);
 
-  Future<Object?> _parse(TransportResponse response, Stream<List<int>> body) {
-    final length = ResponseReader.totalOf(response);
-    return length >= 0 && length < inlineDecodeLimit
-        ? const JsonChunks().parse(body)
-        : offIsolate.decode(body);
-  }
+  // The transport contract allows any List<int>; a transfer needs bytes.
+  static Stream<Uint8List> _bytes(Stream<List<int>> body) => body.map(
+    (chunk) => chunk is Uint8List ? chunk : Uint8List.fromList(chunk),
+  );
 
   static Future<Uint8List> _readAll(Stream<List<int>> body) async {
     final bytes = BytesBuilder(copy: false);

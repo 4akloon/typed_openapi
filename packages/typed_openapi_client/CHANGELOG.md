@@ -27,6 +27,14 @@
 - `ClientTransport.split(test, onTrue, onFalse)` sends each request through
   one of two transports, such as event streams through one that streams.
 
+- A JSON success response is parsed as its bytes arrive. Below
+  `ClientPipeline.inlineDecodeLimit` (a `Content-Length` under 232 KiB) it
+  is parsed on the calling isolate; a larger one, or one without a
+  `Content-Length`, is parsed and decoded in an isolate spawned for the
+  call, and only the `Result` comes back (on the web, where there are no
+  isolates, it is parsed inline). An `Error` a decoder throws there reaches
+  the caller as a `DecodeWorkerError`.
+
 ### Changed
 - A JSON request body is written as UTF-8 bytes directly
   (`JsonUtf8Encoder`), without an intermediate string.

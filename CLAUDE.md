@@ -1367,6 +1367,13 @@ like `test/helpers/pets_api.dart` (illustrative, not a contract);
   keeps the text); a JSON success parsed as it arrives (`JsonChunks`),
   inline below `inlineDecodeLimit` (a `Content-Length` under it) and by
   `OffIsolateDecoder` otherwise, so its `DecodeError` has no raw body.
+  `OffIsolateDecoder` is a conditional export on `dart.library.io`
+  (dart2wasm has `dart:isolate` without `ReceivePort`): native spawns an
+  isolate per call, sends each chunk as `TransferableTypedData`, and the
+  isolate decodes and returns the `Result` with `Isolate.exit` (an
+  `Exception` of the decoder is thrown again in main, an `Error` reaches
+  `onError` and is a `DecodeWorkerError`; a failing body kills the
+  isolate); the web file parses inline.
   `OutcomeCast` gives the result back its operation's types (a
   `TransportError` or `Cancelled` is rebuilt, anything else is a
   `StateError`).

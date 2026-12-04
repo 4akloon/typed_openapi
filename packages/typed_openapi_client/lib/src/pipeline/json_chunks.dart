@@ -1,6 +1,10 @@
 import 'dart:convert';
 
+import '../client/client_results.dart';
 import '../json/json_decode_exception.dart';
+import '../request/raw_response.dart';
+import '../result/result.dart';
+import 'body_observer.dart';
 
 /// Parses a JSON body as its chunks arrive, so the text of the body is
 /// never held whole.
@@ -35,6 +39,31 @@ final class JsonChunks {
     }
     return value;
   }
+
+  /// The result of [decode] on the JSON [body] of a response with [head];
+  /// text that is not JSON is a [DecodeError] without a raw body.
+  Future<Result<T, E>> decode<T, E>(
+    Stream<List<int>> body,
+    ResponseHead head,
+    Result<T, E> Function(RawResponse response) decode,
+  ) async {
+    final Object? json;
+    try {
+      json = await parse(body);
+    } on JsonDecodeException catch (e) {
+      return _results.decodeError(e, head.statusCode, null, head.headers);
+    }
+    return _results.decode(
+      RawResponse(
+        statusCode: head.statusCode,
+        body: json,
+        headers: head.headers,
+      ),
+      decode,
+    );
+  }
+
+  static const _results = ClientResults();
 
   static final Converter<List<int>, Object?> _utf8Json = const Utf8Decoder()
       .fuse(const JsonDecoder());

@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:test/test.dart';
@@ -327,7 +328,20 @@ void main() {
   );
 
   test('an Error of the decoder still reaches the caller', () async {
-    final adapter = FakeTransport.json(200, {'id': 7, 'name': 'Rex'});
+    // A Content-Length below the limit decodes on the calling isolate; in
+    // another isolate the Error is a DecodeWorkerError
+    // (off_isolate_decode_test).
+    const body = '{"id": 7, "name": "Rex"}';
+    final adapter = FakeTransport(
+      (_) => TransportResponse(
+        statusCode: 200,
+        headers: {
+          'content-type': const ['application/json'],
+          'content-length': ['${body.length}'],
+        },
+        body: Stream.value(utf8.encode(body)),
+      ),
+    );
     final sender = ClientPipeline(transport: adapter);
     await expectLater(
       sender.send<Pet, Problem>(request, (_) => throw StateError('bug')),
